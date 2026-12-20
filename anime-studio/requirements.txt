@@ -1,0 +1,9 @@
+numpy>=1.26
+opencv-python-headless>=4.9
+pillow>=10.0
+scenedetect>=0.6.4
+faster-whisper>=1.0
+requests>=2.31
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9

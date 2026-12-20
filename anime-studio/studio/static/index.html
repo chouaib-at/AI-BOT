@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anime Studio</title>
+<style>
+:root{--bg:#0d0e12;--panel:#15171d;--line:#252833;--text:#e9e9ee;--mute:#9497a6;--gold:#f6c044;--red:#ff4d5e;--blue:#5aa9ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header h1{font-size:17px;margin:0;letter-spacing:.02em}
+header h1 span{color:var(--gold)}
+header .pid{color:var(--mute);font-size:12px}
+main{display:grid;grid-template-columns:300px 1fr 420px;gap:0;min-height:calc(100vh - 54px)}
+aside,section{padding:18px;border-right:1px solid var(--line)}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:18px 0 10px;font-weight:600}
+h2:first-child{margin-top:0}
+button,.btn{background:#232632;color:var(--text);border:1px solid #30344180;padding:8px 12px;border-radius:8px;cursor:pointer;font:inherit}
+button:hover{border-color:#4a4f60}
+button.primary{background:var(--gold);color:#1a1405;border:none;font-weight:600}
+button.danger{color:var(--red)}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{width:100%;background:#0f1116;border:1px solid var(--line);color:var(--text);border-radius:7px;padding:6px 8px;font:inherit}
+textarea{resize:vertical;min-height:38px}
+label{display:block;font-size:11px;color:var(--mute);margin:6px 0 3px}
+.drop{border:1.5px dashed #3a3e4d;border-radius:12px;padding:18px;text-align:center;color:var(--mute);cursor:pointer}
+.drop.over{border-color:var(--gold);color:var(--text)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.shot{display:grid;grid-template-columns:150px 1fr;gap:12px}
+.thumb{width:150px;aspect-ratio:16/9;border-radius:8px;background:#22252f center/cover no-repeat;display:flex;align-items:flex-end;justify-content:center;font-size:11px;color:var(--mute);cursor:pointer;position:relative;overflow:hidden}
+.thumb span{background:#000a;padding:2px 6px;border-radius:4px;margin:4px}
+.shot-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.shot-head b{color:var(--gold)}
+.shot-head .sp{flex:1}
+.fxs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.chip{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:2px 8px;cursor:pointer;user-select:none;color:var(--mute)}
+.chip.on{border-color:var(--gold);color:var(--gold);background:#f6c04414}
+video{width:100%;border-radius:10px;background:#000}
+.bar{height:6px;background:#22252f;border-radius:4px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+.log{font:11px/1.5 ui-monospace,monospace;color:var(--mute);white-space:pre-wrap;max-height:160px;overflow:auto}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:#0f1116;border:1px solid var(--line);border-radius:8px;padding:8px}
+.kpi b{display:block;font-size:17px}.kpi small{color:var(--mute)}
+a{color:var(--blue)}
+.empty{color:var(--mute);text-align:center;padding:60px 20px}
+.timeline{display:flex;height:28px;border-radius:6px;overflow:hidden;margin-bottom:14px;border:1px solid var(--line)}
+.timeline div{border-right:1px solid #0008;font-size:10px;color:#000c;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+@media (max-width:1100px){main{grid-template-columns:1fr}aside,section{border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚡ Anime <span>Studio</span></h1>
+  <span class="pid" id="pid">no project</span>
+  <span style="flex:1"></span>
+  <button id="saveBtn" disabled>Save storyboard</button>
+</header>
+<main>
+  <aside>
+    <h2>1 · Analyze a reference video</h2>
+    <div class="drop" id="drop">Drop an MP4 here or click<br><small>second-by-second breakdown + auto storyboard</small></div>
+    <input type="file" id="videoIn" accept="video/*" hidden>
+    <label><input type="checkbox" id="optTranscribe" checked style="width:auto"> transcribe speech (Whisper)</label>
+    <label><input type="checkbox" id="optFrames" checked style="width:auto"> use reference frames as shot images</label>
+
+    <h2>2 · …or start from a template</h2>
+    <select id="tplSel"></select>
+    <div class="row" style="margin-top:8px"><button id="tplBtn">New from template</button></div>
+
+    <h2>Analysis</h2>
+    <div id="analysisBox"><small style="color:var(--mute)">Run an analysis to see stats.</small></div>
+
+    <h2>Project</h2>
+    <label>Title</label><input id="sbTitle">
+    <div class="row">
+      <div><label>Format</label><select id="sbFormat"><option value="1280x720">16:9 · 1280×720</option><option value="720x1280">9:16 · 720×1280</option><option value="1920x1080">16:9 · 1080p</option><option value="1080x1920">9:16 · 1080p</option></select></div>
+      <div><label>FPS</label><select id="sbFps"><option>24</option><option>30</option></select></div>
+    </div>
+    <label>Base grade</label><select id="sbGrade"></select>
+    <label>Music</label><select id="sbMusic"><option value="epic">procedural epic score</option><option value="none">none</option></select>
+  </aside>
+
+  <section>
+    <div class="shot-head"><h2 style="margin:0">3 · Storyboard</h2><span class="sp"></span><span id="totalDur" style="color:var(--mute)"></span><button id="addShot" disabled>+ Shot</button></div>
+    <div class="timeline" id="timeline"></div>
+    <div id="shots"><div class="empty">Analyze a video or start from a template.</div></div>
+  </section>
+
+  <aside style="border-right:none">
+    <h2>4 · Render</h2>
+    <div class="row">
+      <button id="previewBtn" disabled>Quick preview</button>
+      <button id="renderBtn" class="primary" disabled>Render full quality</button>
+    </div>
+    <label><input type="checkbox" id="optAudio" checked style="width:auto"> voices (ElevenLabs) + SFX + music</label>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="log" id="log"></div>
+    <div id="player" style="margin-top:12px"></div>
+    <h2>Renders</h2>
+    <div id="renders"><small style="color:var(--mute)">none yet</small></div>
+    <h2>AI art prompts</h2>
+    <small style="color:var(--mute)">Each shot's prompt is exported to <code>prompts.md</code> — generate stills/clips with any AI model, then drop them on the shot thumbnails.</small>
+    <div id="promptsLink" style="margin-top:6px"></div>
+  </aside>
+</main>
+<input type="file" id="assetIn" accept="image/*,video/*" hidden>
+
+<script>
+const CAMERAS=["static","zoom_in","zoom_out","push","pan_left","pan_right","tilt_up","tilt_down","crane_up","dutch"];
+const GRADES=["none","inferno","gold","dusk","night","dream"];
+const FX=["lightning","speedlines","embers","aura","glow","shockwave","impact","flash"];
+const SFX=["whoosh","impact","boom","thunder","riser","shimmer","beam","glass"];
+const TRANS=["cut","flash","fade","crossfade"];
+const GRADE_COL={none:"#8a8d99",inferno:"#ff4d5e",gold:"#f6c044",dusk:"#e8916b",night:"#5aa9ff",dream:"#c7b8ff"};
+let PID=null, SB=null, assetTarget=null;
+const $=id=>document.getElementById(id);
+const api=async(url,opt={})=>{const r=await fetch(url,opt);if(!r.ok)throw new Error(await r.text());return r.json()};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+GRADES.forEach(g=>$("sbGrade").add(new Option(g,g)));
+api("/api/templates").then(ts=>ts.forEach(t=>$("tplSel").add(new Option(t.title,t.name))));
+
+// ---------- upload / analyze
+const drop=$("drop");
+drop.onclick=()=>$("videoIn").click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add("over")};
+drop.ondragleave=()=>drop.classList.remove("over");
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");if(e.dataTransfer.files[0])analyze(e.dataTransfer.files[0])};
+$("videoIn").onchange=e=>e.target.files[0]&&analyze(e.target.files[0]);
+
+async function analyze(file){
+  const fd=new FormData();fd.append("file",file);
+  log(`uploading ${file.name}…`);
+  const q=`?transcribe=${$("optTranscribe").checked}&use_frames=${$("optFrames").checked}`;
+  const {job,project}=await api("/api/analyze"+q,{method:"POST",body:fd});
+  await poll(job);
+  await load(project);
+}
+
+$("tplBtn").onclick=async()=>{const {project}=await api(`/api/projects?template=${$("tplSel").value}`,{method:"POST"});load(project)};
+
+async function load(pid){
+  PID=pid;const p=await api(`/api/projects/${pid}`);SB=p.storyboard;
+  $("pid").textContent="project "+pid;
+  ["saveBtn","addShot","previewBtn","renderBtn"].forEach(i=>$(i).disabled=false);
+  $("sbTitle").value=SB.title||"";
+  $("sbFormat").value=`${SB.width}x${SB.height}`;
+  $("sbFps").value=SB.fps||24;
+  $("sbGrade").value=(SB.style||{}).grade||"none";
+  $("sbMusic").value=(SB.music||{}).procedural==="none"?"none":"epic";
+  if(p.analysis_summary){const s=p.analysis_summary;$("analysisBox").innerHTML=`<div class="kpis">
+    <div class="kpi"><b>${s.n_shots}</b><small>shots</small></div><div class="kpi"><b>${s.avg_shot_length}s</b><small>avg shot</small></div>
+    <div class="kpi"><b>${s.cuts_per_minute}</b><small>cuts / min</small></div><div class="kpi"><b>${s.high_energy_seconds}</b><small>high-energy s</small></div></div>
+    <p><a href="${p.analysis_report}" target="_blank">Open second-by-second report ↗</a></p>`}
+  $("renders").innerHTML=p.renders.length?p.renders.map(r=>`<div><a href="${r}" target="_blank">${r.split("/").pop()}</a></div>`).join(""):'<small style="color:var(--mute)">none yet</small>';
+  $("promptsLink").innerHTML=p.prompts?`<a href="${p.prompts}" target="_blank">prompts.md ↗</a>`:"";
+  draw();
+}
+
+// ---------- storyboard editor
+function draw(){
+  const box=$("shots");
+  if(!SB.shots.length){box.innerHTML='<div class="empty">No shots yet.</div>';return}
+  box.innerHTML=SB.shots.map((s,i)=>shotCard(s,i)).join("");
+  const total=SB.shots.reduce((a,s)=>a+(+s.duration||2.5),0);
+  $("totalDur").textContent=`${SB.shots.length} shots · ~${total.toFixed(1)}s`;
+  $("timeline").innerHTML=SB.shots.map((s,i)=>`<div style="flex:${+s.duration||2.5};background:${GRADE_COL[s.grade||(SB.style||{}).grade||"none"]}" onclick="document.getElementById('shot${i}').scrollIntoView({behavior:'smooth'})" title="${esc(s.id)}">${i+1}</div>`).join("");
+}
+const opt=(list,v)=>list.map(x=>`<option ${x===v?"selected":""}>${x}</option>`).join("");
+function shotCard(s,i){
+  const cam=typeof s.camera==="object"?s.camera:{move:s.camera||"static"};
+  const fxOn=new Set((s.fx||[]).map(f=>typeof f==="string"?f:f.type));
+  const sfxOn=new Set((s.sfx||[]).map(f=>typeof f==="string"?f:f.type));
+  const line=s.line||{};
+  const media=s.image||s.video;
+  const bg=s.image?`background-image:url('/files/${PID}/${s.image}')`:"";
+  return `<div class="card" id="shot${i}"><div class="shot-head"><b>#${i+1}</b><input value="${esc(s.id||"")}" style="width:160px" onchange="set(${i},'id',this.value)">
+    <span class="sp"></span><button onclick="move(${i},-1)">↑</button><button onclick="move(${i},1)">↓</button><button onclick="dup(${i})">⧉</button><button class="danger" onclick="del(${i})">✕</button></div>
+  <div class="shot"><div><div class="thumb" style="${bg}" onclick="pickAsset(${i})"><span>${media?(s.video?"🎬 "+esc(s.video.split("/").pop()):"change image"):"＋ image / clip"}</span></div>
+     ${media?`<button style="margin-top:6px;width:100%" onclick="clearMedia(${i})">use placeholder</button>`:""}</div>
+  <div>
+   <div class="row">
+    <div><label>Duration (s)</label><input value="${s.duration??"auto"}" onchange="set(${i},'duration',this.value==='auto'?'auto':+this.value)"></div>
+    <div><label>Camera</label><select onchange="setCam(${i},'move',this.value)">${opt(CAMERAS,cam.move)}</select></div>
+    <div><label>Amount</label><input type="number" step="0.02" value="${cam.amount??0.12}" onchange="setCam(${i},'amount',+this.value)"></div>
+    <div><label>Grade</label><select onchange="set(${i},'grade',this.value)"><option value="">(base)</option>${opt(GRADES,s.grade)}</select></div>
+    <div><label>Transition</label><select onchange="set(${i},'transition',this.value)">${opt(TRANS,s.transition||"cut")}</select></div>
+    <div><label>Shake</label><input type="number" step="0.002" value="${typeof s.shake==="object"?s.shake.amount:(s.shake||0)}" onchange="set(${i},'shake',{amount:+this.value,decay:true})"></div>
+   </div>
+   <label>Effects</label><div class="fxs">${FX.map(f=>`<span class="chip ${fxOn.has(f)?"on":""}" onclick="toggle(${i},'fx','${f}')">${f}</span>`).join("")}</div>
+   <label>Sound effects (at shot start)</label><div class="fxs">${SFX.map(f=>`<span class="chip ${sfxOn.has(f)?"on":""}" onclick="toggle(${i},'sfx','${f}')">${f}</span>`).join("")}</div>
+   <div class="row"><div style="flex:0 0 120px"><label>Speaker</label><select onchange="setLine(${i},'who',this.value)">${opt(["narrator","hero","villain","civilian","female",...Object.keys(SB.cast||{})].filter((v,k,a)=>a.indexOf(v)===k),line.who||"narrator")}</select></div>
+     <div><label>Spoken line (any language)</label><input value="${esc(line.text)}" onchange="setLine(${i},'text',this.value)"></div></div>
+   <label>Subtitle (blank = spoken line)</label><input value="${esc(line.subtitle)}" onchange="setLine(${i},'subtitle',this.value)">
+   <label>AI art prompt</label><textarea onchange="set(${i},'prompt',this.value)">${esc(s.prompt)}</textarea>
+  </div></div></div>`;
+}
+function set(i,k,v){SB.shots[i][k]=v;if(k==="grade"&&!v)delete SB.shots[i].grade;draw()}
+function setCam(i,k,v){const c=typeof SB.shots[i].camera==="object"?SB.shots[i].camera:{move:SB.shots[i].camera||"static"};c[k]=v;SB.shots[i].camera=c}
+function setLine(i,k,v){SB.shots[i].line=SB.shots[i].line||{who:"narrator",at:0.2};SB.shots[i].line[k]=v;if(!SB.shots[i].line.text)delete SB.shots[i].line}
+function toggle(i,key,name){const arr=SB.shots[i][key]=SB.shots[i][key]||[];const j=arr.findIndex(f=>(typeof f==="string"?f:f.type)===name);
+  if(j>=0)arr.splice(j,1);else arr.push(name==="impact"&&key==="fx"?{type:"impact",at:0,frames:2}:name);draw()}
+function move(i,d){const j=i+d;if(j<0||j>=SB.shots.length)return;[SB.shots[i],SB.shots[j]]=[SB.shots[j],SB.shots[i]];draw()}
+function dup(i){SB.shots.splice(i+1,0,JSON.parse(JSON.stringify(SB.shots[i])));draw()}
+function del(i){SB.shots.splice(i,1);draw()}
+function clearMedia(i){delete SB.shots[i].image;delete SB.shots[i].video;draw()}
+$("addShot").onclick=()=>{SB.shots.push({id:"new_shot",duration:2,camera:{move:"zoom_in",amount:0.12},fx:[],sfx:[],prompt:""});draw()};
+function pickAsset(i){assetTarget=i;$("assetIn").click()}
+$("assetIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;const fd=new FormData();fd.append("file",f);
+  const r=await api(`/api/projects/${PID}/assets`,{method:"POST",body:fd});const s=SB.shots[assetTarget];
+  delete s.image;delete s.video;if(f.type.startsWith("video"))s.video=r.path;else s.image=r.path;e.target.value="";draw()};
+
+function collect(){
+  const [w,h]=$("sbFormat").value.split("x").map(Number);
+  SB.title=$("sbTitle").value;SB.width=w;SB.height=h;SB.fps=+$("sbFps").value;
+  SB.style=Object.assign(SB.style||{},{grade:$("sbGrade").value});
+  SB.music=Object.assign(SB.music||{},{procedural:$("sbMusic").value});
+  return SB;
+}
+async function save(){await api(`/api/projects/${PID}/storyboard`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(collect())});log("storyboard saved")}
+$("saveBtn").onclick=save;
+
+// ---------- render
+async function render(preview){
+  await save();
+  const {job}=await api(`/api/projects/${PID}/render`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({preview,audio:$("optAudio").checked})});
+  const j=await poll(job);
+  if(j.result){$("player").innerHTML=`<video src="${j.result.video}" controls autoplay></video><p><a href="${j.result.video}" download>Download MP4</a></p>`;load(PID)}
+}
+$("previewBtn").onclick=()=>render(true);
+$("renderBtn").onclick=()=>render(false);
+
+async function poll(id){
+  while(true){
+    const j=await api(`/api/jobs/${id}`);
+    $("prog").style.width=(j.progress*100)+"%";
+    $("log").textContent=j.log.join("\n")+(j.error?"\nERROR: "+j.error:"");
+    $("log").scrollTop=1e9;
+    if(j.status!=="running")return j;
+    await new Promise(r=>setTimeout(r,800));
+  }
+}
+function log(m){$("log").textContent+=m+"\n"}
+</script>
+</body>
+</html>

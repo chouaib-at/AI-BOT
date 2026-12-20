@@ -1,5 +1,7 @@
 # Crypto Trading Analysis Bot
 
+> This repo also contains **[Anime Studio](anime-studio/README.md)**, a reference-video analyzer and anime video generator.
+
 An AI-assisted cryptocurrency **analysis and signal-generation** system.
 It scans the market, identifies the highest-volume/liquidity coins, runs
 multi-timeframe technical analysis, and surfaces high-probability spot
