@@ -61,7 +61,7 @@ def from_analysis(analysis: dict, video: str | None, out_dir: str, use_frames: b
         "width": 1280 if meta["width"] >= meta["height"] else 720,
         "height": 720 if meta["width"] >= meta["height"] else 1280,
         "fps": round(meta["fps"] or 24),
-        "style": {"grade": "none", "subtitles": True, "bloom": True, "vignette": True, "grain": 0.02},
+        "style": {"grade": "none", "subtitles": True, "bloom": True, "vignette": True, "grain": 0.0},
         "cast": {}, "music": {"procedural": "epic", "bpm": 96},
         "shots": shots,
     }

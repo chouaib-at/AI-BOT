@@ -8,7 +8,7 @@
     "subtitles": true,
     "bloom": true,
     "vignette": true,
-    "grain": 0.02,
+    "grain": 0.008,
     "prompt_prefix": "2D anime film still, cel shading, dramatic cinematic lighting, highly detailed background art, Mediterranean coastal city with white colonial buildings and palm trees, 16:9"
   },
   "cast": {

@@ -136,7 +136,7 @@ def render(sb: dict, out_path: str, base: Path | None = None, preview: bool = Fa
            "-r", f"{fps:g}", "-i", "-"]
     if mix:
         cmd += ["-i", str(wav), "-c:a", "aac", "-b:a", "192k"]
-    cmd += ["-c:v", "libx264", "-preset", "veryfast" if preview else "medium", "-crf", "23" if preview else "18",
+    cmd += ["-c:v", "libx264", "-preset", "veryfast" if preview else "medium", "-crf", "23" if preview else "20",
             "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-shortest", out_path]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
@@ -241,8 +241,8 @@ def _render_shot(s: dict, proc, W, H, fps, base: Path, style: dict, prev_last, p
             frame = fx.bloom(frame, 0.72, 0.45 if "glow" in fx_types else 0.25)
         if style.get("vignette", True):
             frame = fx.vignette(frame, 0.4)
-        if style.get("grain", 0.02) and not preview:
-            frame = fx.grain(frame, rng, style.get("grain", 0.02))
+        if style.get("grain", 0.0) and not preview:
+            frame = fx.grain(frame, rng, style.get("grain", 0.0))
 
         t_sec = i / fps
         for layer in layers:

@@ -54,7 +54,7 @@ python -m studio.render templates/hero_vs_villain_ad.json -o ad.mp4
 ```jsonc
 {
   "width": 1280, "height": 720, "fps": 24,
-  "style": {"grade": "inferno", "subtitles": true, "bloom": true, "vignette": true, "grain": 0.02},
+  "style": {"grade": "inferno", "subtitles": true, "bloom": true, "vignette": true, "grain": 0.0},
   "cast": {"hero": {"voice_id": "IKne3meq5aSn9XLyUdCD", "look": "golden armored mecha"}},
   "music": {"procedural": "epic", "bpm": 96},          // or {"file": "assets/track.mp3"}
   "shots": [{
