@@ -5,245 +5,485 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anime Studio</title>
 <style>
-:root{--bg:#0d0e12;--panel:#15171d;--line:#252833;--text:#e9e9ee;--mute:#9497a6;--gold:#f6c044;--red:#ff4d5e;--blue:#5aa9ff}
+:root{
+  --bg:#0b0c10;--bg2:#101219;--panel:#151821;--panel2:#1b1f2a;--line:#252a37;--line2:#30364a;
+  --text:#eceef4;--mute:#8d93a6;--gold:#ffc633;--gold2:#ffdd7a;--red:#ff4d5e;--blue:#5aa9ff;--green:#3ddc97;
+  --radius:14px;--shadow:0 10px 30px #0007;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
-header h1{font-size:17px;margin:0;letter-spacing:.02em}
-header h1 span{color:var(--gold)}
-header .pid{color:var(--mute);font-size:12px}
-main{display:grid;grid-template-columns:300px 1fr 420px;gap:0;min-height:calc(100vh - 54px)}
-aside,section{padding:18px;border-right:1px solid var(--line)}
-h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:18px 0 10px;font-weight:600}
-h2:first-child{margin-top:0}
-button,.btn{background:#232632;color:var(--text);border:1px solid #30344180;padding:8px 12px;border-radius:8px;cursor:pointer;font:inherit}
-button:hover{border-color:#4a4f60}
-button.primary{background:var(--gold);color:#1a1405;border:none;font-weight:600}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI","Noto Sans Arabic",sans-serif;display:flex}
+a{color:var(--gold);text-decoration:none}
+button,.btn{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.15s}
+button:hover,.btn:hover{border-color:#4a5168;background:#222737}
+button.primary,.btn.primary{background:linear-gradient(180deg,#ffd45c,#ffb800);color:#1d1503;border:none;font-weight:650}
+button.primary:hover{filter:brightness(1.06)}
+button.ghost{background:transparent;border-color:transparent;color:var(--mute)}
+button.ghost:hover{color:var(--text);background:var(--panel2)}
 button.danger{color:var(--red)}
-button:disabled{opacity:.5;cursor:default}
-input,select,textarea{width:100%;background:#0f1116;border:1px solid var(--line);color:var(--text);border-radius:7px;padding:6px 8px;font:inherit}
-textarea{resize:vertical;min-height:38px}
-label{display:block;font-size:11px;color:var(--mute);margin:6px 0 3px}
-.drop{border:1.5px dashed #3a3e4d;border-radius:12px;padding:18px;text-align:center;color:var(--mute);cursor:pointer}
-.drop.over{border-color:var(--gold);color:var(--text)}
-.row{display:flex;gap:8px}.row>*{flex:1}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
-.shot{display:grid;grid-template-columns:150px 1fr;gap:12px}
-.thumb{width:150px;aspect-ratio:16/9;border-radius:8px;background:#22252f center/cover no-repeat;display:flex;align-items:flex-end;justify-content:center;font-size:11px;color:var(--mute);cursor:pointer;position:relative;overflow:hidden}
-.thumb span{background:#000a;padding:2px 6px;border-radius:4px;margin:4px}
-.shot-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
-.shot-head b{color:var(--gold)}
-.shot-head .sp{flex:1}
-.fxs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-.chip{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:2px 8px;cursor:pointer;user-select:none;color:var(--mute)}
-.chip.on{border-color:var(--gold);color:var(--gold);background:#f6c04414}
-video{width:100%;border-radius:10px;background:#000}
-.bar{height:6px;background:#22252f;border-radius:4px;overflow:hidden;margin:8px 0}
-.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
-.log{font:11px/1.5 ui-monospace,monospace;color:var(--mute);white-space:pre-wrap;max-height:160px;overflow:auto}
-.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.kpi{background:#0f1116;border:1px solid var(--line);border-radius:8px;padding:8px}
-.kpi b{display:block;font-size:17px}.kpi small{color:var(--mute)}
-a{color:var(--blue)}
-.empty{color:var(--mute);text-align:center;padding:60px 20px}
-.timeline{display:flex;height:28px;border-radius:6px;overflow:hidden;margin-bottom:14px;border:1px solid var(--line)}
-.timeline div{border-right:1px solid #0008;font-size:10px;color:#000c;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
-@media (max-width:1100px){main{grid-template-columns:1fr}aside,section{border-right:none;border-bottom:1px solid var(--line)}}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:inherit;color:var(--text);background:#0d0f15;border:1px solid var(--line);border-radius:9px;padding:7px 10px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:#57607a}
+textarea{resize:vertical;min-height:70px;line-height:1.6}
+input[type=range]{padding:0;accent-color:var(--gold)}
+input[type=color]{padding:2px;height:34px}
+label{display:block;font-size:12px;color:var(--mute);margin:10px 0 4px}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.row>.auto{flex:0 0 auto}
+.muted{color:var(--mute)}.small{font-size:12px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;border:1px solid var(--line2);border-radius:99px;padding:3px 10px;color:var(--mute);cursor:pointer;user-select:none;background:var(--bg2)}
+.chip.on{border-color:var(--gold);color:var(--gold);background:#ffc63314}
+.tag{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--panel2);color:var(--mute);border:1px solid var(--line)}
+.tag.caption{color:var(--blue)}.tag.generate{color:var(--gold)}.tag.analyze{color:var(--green)}
+
+/* layout */
+nav{width:228px;flex:0 0 228px;background:var(--bg2);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 12px;gap:4px;height:100vh;position:sticky;top:0}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 10px 18px;font-weight:750;font-size:17px;letter-spacing:.01em}
+.logo i{width:30px;height:30px;border-radius:9px;background:conic-gradient(from 200deg,#ff4d5e,#ffc633,#ff4d5e);display:grid;place-items:center;font-style:normal;color:#160d00;font-size:16px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;color:var(--mute);cursor:pointer;font-weight:500}
+.nav-item:hover{background:var(--panel);color:var(--text)}
+.nav-item.on{background:var(--panel2);color:var(--text)}
+.nav-item .ico{width:18px;text-align:center}
+.nav-sep{height:1px;background:var(--line);margin:12px 8px}
+#jobsBox{margin-top:auto;font-size:12px;color:var(--mute);padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);display:none}
+#jobsBox .bar{margin-top:6px}
+main{flex:1;min-width:0;height:100vh;overflow:auto}
+.page{padding:28px 34px;max-width:1500px;margin:0 auto}
+.page-head{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.page-head h1{margin:0;font-size:24px;letter-spacing:-.01em}
+.page-head .sp{flex:1}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.section-title{font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--mute);font-weight:650;margin:0 0 10px}
+.bar{height:6px;background:#232838;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb800,#ffdd7a);transition:width .4s}
+
+/* home */
+.hero{border-radius:22px;padding:34px 36px;background:radial-gradient(1200px 300px at 10% -40%,#ff4d5e44,transparent),radial-gradient(900px 300px at 90% 140%,#ffc63333,transparent),var(--panel);border:1px solid var(--line);margin-bottom:22px}
+.hero h1{font-size:32px;margin:0 0 6px;letter-spacing:-.02em}
+.hero p{color:var(--mute);margin:0;max-width:700px;font-size:15px}
+.starts{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:30px}
+.start{cursor:pointer;position:relative;overflow:hidden;min-height:170px;display:flex;flex-direction:column;gap:6px}
+.start:hover{border-color:#3c4359;transform:translateY(-2px)}.start{transition:.2s}
+.start .big{font-size:26px}.start h3{margin:6px 0 0;font-size:17px}.start p{margin:0;color:var(--mute);font-size:13px}
+.start .go{margin-top:auto;color:var(--gold);font-weight:600;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.proj{padding:0;overflow:hidden;cursor:pointer;transition:.2s}
+.proj:hover{border-color:#3c4359;transform:translateY(-2px)}
+.proj .th{aspect-ratio:16/9;background:#0d0f15 center/cover no-repeat;display:grid;place-items:center;color:#3b4157;font-size:30px}
+.proj .meta{padding:10px 12px;display:flex;align-items:center;gap:8px}
+.proj .meta b{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drop{border:1.5px dashed #394059;border-radius:16px;padding:44px;text-align:center;color:var(--mute);cursor:pointer;transition:.2s;background:var(--bg2)}
+.drop.over,.drop:hover{border-color:var(--gold);color:var(--text)}
+.drop .big{font-size:34px;margin-bottom:6px}
+
+/* editor */
+.editor{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(380px,1fr);gap:20px;align-items:start}
+.stage{position:sticky;top:20px}
+.screen{background:#000;border-radius:14px;overflow:hidden;display:grid;place-items:center;border:1px solid var(--line);aspect-ratio:16/9;position:relative}
+.screen img{max-width:100%;max-height:100%;display:block}
+.screen .loading{position:absolute;top:10px;right:12px;font-size:11px;color:var(--mute);background:#000a;padding:3px 8px;border-radius:99px;display:none}
+.scrub{display:flex;align-items:center;gap:10px;margin-top:12px}
+.scrub .time{font-variant-numeric:tabular-nums;color:var(--mute);font-size:12px;min-width:92px;text-align:right}
+video.src{width:100%;margin-top:10px;border-radius:10px;max-height:70px;background:#000}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tab{padding:9px 14px;cursor:pointer;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:550}
+.tab.on{color:var(--text);border-color:var(--gold)}
+.cue{display:grid;grid-template-columns:62px 1fr auto;gap:8px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--bg2)}
+.cue.active{border-color:var(--gold)}
+.cue .tc{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--mute);cursor:pointer;line-height:1.35}
+.cue .tc b{color:var(--text);font-size:12.5px}
+.cue textarea{min-height:40px;font-size:15px}
+.cue .orig{font-size:11.5px;color:#677089;margin-top:4px}
+.cue .side{display:flex;flex-direction:column;gap:6px}
+.cue select{font-size:12px;padding:4px 6px}
+.styles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.style-card{border:1px solid var(--line2);border-radius:12px;padding:12px;cursor:pointer;background:var(--bg2);text-align:center;font-size:12.5px}
+.style-card .demo{height:44px;display:grid;place-items:center;margin-bottom:6px;font-weight:800;font-size:15px}
+.style-card.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.list-renders .r{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--bg2)}
+.list-renders .r b{flex:1;font-weight:550}
+.modal-back{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:50}
+.modal{width:min(720px,92vw);background:var(--panel);border:1px solid var(--line2);border-radius:18px;padding:22px;box-shadow:var(--shadow)}
+.modal h2{margin:0 0 6px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#232838;border:1px solid var(--line2);padding:10px 16px;border-radius:12px;display:none;z-index:60;box-shadow:var(--shadow)}
+
+/* generate */
+.gen{display:grid;grid-template-columns:340px minmax(0,1fr) 380px;gap:18px;align-items:start}
+.shot{display:grid;grid-template-columns:132px 1fr;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-bottom:10px}
+.shot .thumb{width:132px;aspect-ratio:16/9;border-radius:9px;background:#0d0f15 center/cover;display:grid;place-items:center;color:var(--mute);font-size:11px;cursor:pointer;border:1px dashed #333a50;text-align:center;padding:4px}
+.shot .hd{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.shot .hd b{color:var(--gold);font-size:12px}
+.beat{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;padding:2px 8px;border-radius:99px;background:#ffc6331a;color:var(--gold)}
+.beat.threat,.beat.fight,.beat.climax{background:#ff4d5e1f;color:#ff8591}
+.beat.problem{background:#8d93a61f;color:#c4c8d4}
+.timeline{display:flex;height:30px;border-radius:9px;overflow:hidden;border:1px solid var(--line);margin-bottom:14px}
+.timeline div{font-size:10px;display:grid;place-items:center;color:#0009;border-right:1px solid #0005;cursor:pointer;overflow:hidden}
+video.player{width:100%;border-radius:12px;background:#000}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi b{display:block;font-size:22px}.kpi span{color:var(--mute);font-size:12px}
+iframe.report{width:100%;height:72vh;border:1px solid var(--line);border-radius:14px;background:#0e0f13}
+[dir=auto]{unicode-bidi:plaintext}
+@media (max-width:1200px){.gen{grid-template-columns:1fr}.editor{grid-template-columns:1fr}.starts{grid-template-columns:1fr}nav{display:none}}
 </style>
 </head>
 <body>
-<header>
-  <h1>⚡ Anime <span>Studio</span></h1>
-  <span class="pid" id="pid">no project</span>
-  <span style="flex:1"></span>
-  <button id="saveBtn" disabled>Save storyboard</button>
-</header>
-<main>
-  <aside>
-    <h2>1 · Analyze a reference video</h2>
-    <div class="drop" id="drop">Drop an MP4 here or click<br><small>second-by-second breakdown + auto storyboard</small></div>
-    <input type="file" id="videoIn" accept="video/*" hidden>
-    <label><input type="checkbox" id="optTranscribe" checked style="width:auto"> transcribe speech (Whisper)</label>
-    <label><input type="checkbox" id="optFrames" checked style="width:auto"> use reference frames as shot images</label>
-
-    <h2>2 · …or start from a template</h2>
-    <select id="tplSel"></select>
-    <div class="row" style="margin-top:8px"><button id="tplBtn">New from template</button></div>
-
-    <h2>Analysis</h2>
-    <div id="analysisBox"><small style="color:var(--mute)">Run an analysis to see stats.</small></div>
-
-    <h2>Project</h2>
-    <label>Title</label><input id="sbTitle">
-    <div class="row">
-      <div><label>Format</label><select id="sbFormat"><option value="1280x720">16:9 · 1280×720</option><option value="720x1280">9:16 · 720×1280</option><option value="1920x1080">16:9 · 1080p</option><option value="1080x1920">9:16 · 1080p</option></select></div>
-      <div><label>FPS</label><select id="sbFps"><option>24</option><option>30</option></select></div>
-    </div>
-    <label>Base grade</label><select id="sbGrade"></select>
-    <label>Music</label><select id="sbMusic"><option value="epic">procedural epic score</option><option value="none">none</option></select>
-  </aside>
-
-  <section>
-    <div class="shot-head"><h2 style="margin:0">3 · Storyboard</h2><span class="sp"></span><span id="totalDur" style="color:var(--mute)"></span><button id="addShot" disabled>+ Shot</button></div>
-    <div class="timeline" id="timeline"></div>
-    <div id="shots"><div class="empty">Analyze a video or start from a template.</div></div>
-  </section>
-
-  <aside style="border-right:none">
-    <h2>4 · Render</h2>
-    <div class="row">
-      <button id="previewBtn" disabled>Quick preview</button>
-      <button id="renderBtn" class="primary" disabled>Render full quality</button>
-    </div>
-    <label><input type="checkbox" id="optAudio" checked style="width:auto"> voices (ElevenLabs) + SFX + music</label>
-    <div class="bar"><i id="prog"></i></div>
-    <div class="log" id="log"></div>
-    <div id="player" style="margin-top:12px"></div>
-    <h2>Renders</h2>
-    <div id="renders"><small style="color:var(--mute)">none yet</small></div>
-    <h2>AI art prompts</h2>
-    <small style="color:var(--mute)">Each shot's prompt is exported to <code>prompts.md</code> — generate stills/clips with any AI model, then drop them on the shot thumbnails.</small>
-    <div id="promptsLink" style="margin-top:6px"></div>
-  </aside>
-</main>
-<input type="file" id="assetIn" accept="image/*,video/*" hidden>
+<nav>
+  <div class="logo"><i>⚡</i> Anime Studio</div>
+  <div class="nav-item" data-go="#/"><span class="ico">⌂</span> Home</div>
+  <div class="nav-item" data-go="#/caption"><span class="ico">✎</span> Caption Studio</div>
+  <div class="nav-item" data-go="#/generate"><span class="ico">✦</span> Script → Video</div>
+  <div class="nav-item" data-go="#/analyze"><span class="ico">◎</span> Analyzer</div>
+  <div class="nav-sep"></div>
+  <div class="nav-item" data-go="#/brand"><span class="ico">◆</span> Brand kit</div>
+  <div id="jobsBox"></div>
+</nav>
+<main id="main"></main>
+<div class="modal-back" id="modalBack"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="fileIn" hidden>
 
 <script>
-const CAMERAS=["static","zoom_in","zoom_out","push","pan_left","pan_right","tilt_up","tilt_down","crane_up","dutch"];
-const GRADES=["none","inferno","gold","dusk","night","dream"];
-const FX=["lightning","speedlines","embers","aura","glow","shockwave","impact","flash"];
-const SFX=["whoosh","impact","boom","thunder","riser","shimmer","beam","glass"];
-const TRANS=["cut","flash","fade","crossfade"];
-const GRADE_COL={none:"#8a8d99",inferno:"#ff4d5e",gold:"#f6c044",dusk:"#e8916b",night:"#5aa9ff",dream:"#c7b8ff"};
-let PID=null, SB=null, assetTarget=null;
-const $=id=>document.getElementById(id);
-const api=async(url,opt={})=>{const r=await fetch(url,opt);if(!r.ok)throw new Error(await r.text());return r.json()};
+// ------------------------------------------------------------------ utilities
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const api=async(url,opt={})=>{if(opt.json!==undefined){opt.body=JSON.stringify(opt.json);opt.headers={"Content-Type":"application/json"};delete opt.json}
+  const r=await fetch(url,opt);if(!r.ok){let t=await r.text();try{t=JSON.parse(t).detail||t}catch(e){}throw new Error(t)}
+  return (r.headers.get("content-type")||"").includes("json")?r.json():r};
+const fmtT=t=>{t=Math.max(0,+t||0);const m=Math.floor(t/60),s=(t%60).toFixed(1).padStart(4,"0");return `${m}:${s}`};
+const toast=(m,ms=2600)=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",ms)};
+const debounce=(f,ms)=>{let h;return(...a)=>{clearTimeout(h);h=setTimeout(()=>f(...a),ms)}};
+function pickFile(accept){return new Promise(res=>{const i=$("#fileIn");i.accept=accept;i.value="";i.onchange=()=>res(i.files[0]);i.click()})}
+function modal(html){$("#modal").innerHTML=html;$("#modalBack").style.display="grid"}
+function closeModal(){$("#modalBack").style.display="none"}
+$("#modalBack").onclick=e=>{if(e.target.id==="modalBack")closeModal()};
+let META=null, BRAND=null;
+async function boot(){META=await api("/api/meta");BRAND=await api("/api/brand");route()}
+window.addEventListener("hashchange",route);
+$$(".nav-item").forEach(n=>n.onclick=()=>location.hash=n.dataset.go);
 
-GRADES.forEach(g=>$("sbGrade").add(new Option(g,g)));
-api("/api/templates").then(ts=>ts.forEach(t=>$("tplSel").add(new Option(t.title,t.name))));
-
-// ---------- upload / analyze
-const drop=$("drop");
-drop.onclick=()=>$("videoIn").click();
-drop.ondragover=e=>{e.preventDefault();drop.classList.add("over")};
-drop.ondragleave=()=>drop.classList.remove("over");
-drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");if(e.dataTransfer.files[0])analyze(e.dataTransfer.files[0])};
-$("videoIn").onchange=e=>e.target.files[0]&&analyze(e.target.files[0]);
-
-async function analyze(file){
-  const fd=new FormData();fd.append("file",file);
-  log(`uploading ${file.name}…`);
-  const q=`?transcribe=${$("optTranscribe").checked}&use_frames=${$("optFrames").checked}`;
-  const {job,project}=await api("/api/analyze"+q,{method:"POST",body:fd});
-  await poll(job);
-  await load(project);
-}
-
-$("tplBtn").onclick=async()=>{const {project}=await api(`/api/projects?template=${$("tplSel").value}`,{method:"POST"});load(project)};
-
-async function load(pid){
-  PID=pid;const p=await api(`/api/projects/${pid}`);SB=p.storyboard;
-  $("pid").textContent="project "+pid;
-  ["saveBtn","addShot","previewBtn","renderBtn"].forEach(i=>$(i).disabled=false);
-  $("sbTitle").value=SB.title||"";
-  $("sbFormat").value=`${SB.width}x${SB.height}`;
-  $("sbFps").value=SB.fps||24;
-  $("sbGrade").value=(SB.style||{}).grade||"none";
-  $("sbMusic").value=(SB.music||{}).procedural==="none"?"none":"epic";
-  if(p.analysis_summary){const s=p.analysis_summary;$("analysisBox").innerHTML=`<div class="kpis">
-    <div class="kpi"><b>${s.n_shots}</b><small>shots</small></div><div class="kpi"><b>${s.avg_shot_length}s</b><small>avg shot</small></div>
-    <div class="kpi"><b>${s.cuts_per_minute}</b><small>cuts / min</small></div><div class="kpi"><b>${s.high_energy_seconds}</b><small>high-energy s</small></div></div>
-    <p><a href="${p.analysis_report}" target="_blank">Open second-by-second report ↗</a></p>`}
-  $("renders").innerHTML=p.renders.length?p.renders.map(r=>`<div><a href="${r}" target="_blank">${r.split("/").pop()}</a></div>`).join(""):'<small style="color:var(--mute)">none yet</small>';
-  $("promptsLink").innerHTML=p.prompts?`<a href="${p.prompts}" target="_blank">prompts.md ↗</a>`:"";
-  draw();
-}
-
-// ---------- storyboard editor
-function draw(){
-  const box=$("shots");
-  if(!SB.shots.length){box.innerHTML='<div class="empty">No shots yet.</div>';return}
-  box.innerHTML=SB.shots.map((s,i)=>shotCard(s,i)).join("");
-  const total=SB.shots.reduce((a,s)=>a+(+s.duration||2.5),0);
-  $("totalDur").textContent=`${SB.shots.length} shots · ~${total.toFixed(1)}s`;
-  $("timeline").innerHTML=SB.shots.map((s,i)=>`<div style="flex:${+s.duration||2.5};background:${GRADE_COL[s.grade||(SB.style||{}).grade||"none"]}" onclick="document.getElementById('shot${i}').scrollIntoView({behavior:'smooth'})" title="${esc(s.id)}">${i+1}</div>`).join("");
-}
-const opt=(list,v)=>list.map(x=>`<option ${x===v?"selected":""}>${x}</option>`).join("");
-function shotCard(s,i){
-  const cam=typeof s.camera==="object"?s.camera:{move:s.camera||"static"};
-  const fxOn=new Set((s.fx||[]).map(f=>typeof f==="string"?f:f.type));
-  const sfxOn=new Set((s.sfx||[]).map(f=>typeof f==="string"?f:f.type));
-  const line=s.line||{};
-  const media=s.image||s.video;
-  const bg=s.image?`background-image:url('/files/${PID}/${s.image}')`:"";
-  return `<div class="card" id="shot${i}"><div class="shot-head"><b>#${i+1}</b><input value="${esc(s.id||"")}" style="width:160px" onchange="set(${i},'id',this.value)">
-    <span class="sp"></span><button onclick="move(${i},-1)">↑</button><button onclick="move(${i},1)">↓</button><button onclick="dup(${i})">⧉</button><button class="danger" onclick="del(${i})">✕</button></div>
-  <div class="shot"><div><div class="thumb" style="${bg}" onclick="pickAsset(${i})"><span>${media?(s.video?"🎬 "+esc(s.video.split("/").pop()):"change image"):"＋ image / clip"}</span></div>
-     ${media?`<button style="margin-top:6px;width:100%" onclick="clearMedia(${i})">use placeholder</button>`:""}</div>
-  <div>
-   <div class="row">
-    <div><label>Duration (s)</label><input value="${s.duration??"auto"}" onchange="set(${i},'duration',this.value==='auto'?'auto':+this.value)"></div>
-    <div><label>Camera</label><select onchange="setCam(${i},'move',this.value)">${opt(CAMERAS,cam.move)}</select></div>
-    <div><label>Amount</label><input type="number" step="0.02" value="${cam.amount??0.12}" onchange="setCam(${i},'amount',+this.value)"></div>
-    <div><label>Grade</label><select onchange="set(${i},'grade',this.value)"><option value="">(base)</option>${opt(GRADES,s.grade)}</select></div>
-    <div><label>Transition</label><select onchange="set(${i},'transition',this.value)">${opt(TRANS,s.transition||"cut")}</select></div>
-    <div><label>Shake</label><input type="number" step="0.002" value="${typeof s.shake==="object"?s.shake.amount:(s.shake||0)}" onchange="set(${i},'shake',{amount:+this.value,decay:true})"></div>
-   </div>
-   <label>Effects</label><div class="fxs">${FX.map(f=>`<span class="chip ${fxOn.has(f)?"on":""}" onclick="toggle(${i},'fx','${f}')">${f}</span>`).join("")}</div>
-   <label>Sound effects (at shot start)</label><div class="fxs">${SFX.map(f=>`<span class="chip ${sfxOn.has(f)?"on":""}" onclick="toggle(${i},'sfx','${f}')">${f}</span>`).join("")}</div>
-   <div class="row"><div style="flex:0 0 120px"><label>Speaker</label><select onchange="setLine(${i},'who',this.value)">${opt(["narrator","hero","villain","civilian","female",...Object.keys(SB.cast||{})].filter((v,k,a)=>a.indexOf(v)===k),line.who||"narrator")}</select></div>
-     <div><label>Spoken line (any language)</label><input value="${esc(line.text)}" onchange="setLine(${i},'text',this.value)"></div></div>
-   <label>Subtitle (blank = spoken line)</label><input value="${esc(line.subtitle)}" onchange="setLine(${i},'subtitle',this.value)">
-   <label>AI art prompt</label><textarea onchange="set(${i},'prompt',this.value)">${esc(s.prompt)}</textarea>
-  </div></div></div>`;
-}
-function set(i,k,v){SB.shots[i][k]=v;if(k==="grade"&&!v)delete SB.shots[i].grade;draw()}
-function setCam(i,k,v){const c=typeof SB.shots[i].camera==="object"?SB.shots[i].camera:{move:SB.shots[i].camera||"static"};c[k]=v;SB.shots[i].camera=c}
-function setLine(i,k,v){SB.shots[i].line=SB.shots[i].line||{who:"narrator",at:0.2};SB.shots[i].line[k]=v;if(!SB.shots[i].line.text)delete SB.shots[i].line}
-function toggle(i,key,name){const arr=SB.shots[i][key]=SB.shots[i][key]||[];const j=arr.findIndex(f=>(typeof f==="string"?f:f.type)===name);
-  if(j>=0)arr.splice(j,1);else arr.push(name==="impact"&&key==="fx"?{type:"impact",at:0,frames:2}:name);draw()}
-function move(i,d){const j=i+d;if(j<0||j>=SB.shots.length)return;[SB.shots[i],SB.shots[j]]=[SB.shots[j],SB.shots[i]];draw()}
-function dup(i){SB.shots.splice(i+1,0,JSON.parse(JSON.stringify(SB.shots[i])));draw()}
-function del(i){SB.shots.splice(i,1);draw()}
-function clearMedia(i){delete SB.shots[i].image;delete SB.shots[i].video;draw()}
-$("addShot").onclick=()=>{SB.shots.push({id:"new_shot",duration:2,camera:{move:"zoom_in",amount:0.12},fx:[],sfx:[],prompt:""});draw()};
-function pickAsset(i){assetTarget=i;$("assetIn").click()}
-$("assetIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;const fd=new FormData();fd.append("file",f);
-  const r=await api(`/api/projects/${PID}/assets`,{method:"POST",body:fd});const s=SB.shots[assetTarget];
-  delete s.image;delete s.video;if(f.type.startsWith("video"))s.video=r.path;else s.image=r.path;e.target.value="";draw()};
-
-function collect(){
-  const [w,h]=$("sbFormat").value.split("x").map(Number);
-  SB.title=$("sbTitle").value;SB.width=w;SB.height=h;SB.fps=+$("sbFps").value;
-  SB.style=Object.assign(SB.style||{},{grade:$("sbGrade").value});
-  SB.music=Object.assign(SB.music||{},{procedural:$("sbMusic").value});
-  return SB;
-}
-async function save(){await api(`/api/projects/${PID}/storyboard`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(collect())});log("storyboard saved")}
-$("saveBtn").onclick=save;
-
-// ---------- render
-async function render(preview){
-  await save();
-  const {job}=await api(`/api/projects/${PID}/render`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({preview,audio:$("optAudio").checked})});
-  const j=await poll(job);
-  if(j.result){$("player").innerHTML=`<video src="${j.result.video}" controls autoplay></video><p><a href="${j.result.video}" download>Download MP4</a></p>`;load(PID)}
-}
-$("previewBtn").onclick=()=>render(true);
-$("renderBtn").onclick=()=>render(false);
-
-async function poll(id){
+// ------------------------------------------------------------------ jobs
+const RUNNING=new Map();
+async function track(jobId,label,onDone){
+  RUNNING.set(jobId,{label,progress:0});renderJobs();
   while(true){
-    const j=await api(`/api/jobs/${id}`);
-    $("prog").style.width=(j.progress*100)+"%";
-    $("log").textContent=j.log.join("\n")+(j.error?"\nERROR: "+j.error:"");
-    $("log").scrollTop=1e9;
-    if(j.status!=="running")return j;
-    await new Promise(r=>setTimeout(r,800));
+    let j;try{j=await api(`/api/jobs/${jobId}`)}catch(e){break}
+    RUNNING.set(jobId,{label,progress:j.progress,log:j.log});renderJobs();
+    document.dispatchEvent(new CustomEvent("job",{detail:j}));
+    if(j.status!=="running"){RUNNING.delete(jobId);renderJobs();
+      if(j.status==="error")toast("⚠ "+label+" failed: "+(j.error||""),6000);else{toast("✓ "+label+" done");onDone&&onDone(j)}
+      return j}
+    await new Promise(r=>setTimeout(r,900));
   }
 }
-function log(m){$("log").textContent+=m+"\n"}
+function renderJobs(){const b=$("#jobsBox");if(!RUNNING.size){b.style.display="none";return}
+  b.style.display="block";b.innerHTML=[...RUNNING.values()].map(j=>`<div>${esc(j.label)} · ${Math.round(j.progress*100)}%</div><div class="bar"><i style="width:${j.progress*100}%"></i></div>`).join("<div style='height:8px'></div>")}
+
+// ------------------------------------------------------------------ router
+async function route(){
+  const h=location.hash||"#/";
+  $$(".nav-item").forEach(n=>n.classList.toggle("on",h===n.dataset.go||(n.dataset.go!=="#/"&&h.startsWith(n.dataset.go))));
+  const m=h.match(/^#\/p\/(\w+)/);
+  if(m)return openProject(m[1]);
+  if(h.startsWith("#/caption"))return pageCaptionStart();
+  if(h.startsWith("#/generate"))return pageGenerateStart();
+  if(h.startsWith("#/analyze"))return pageAnalyzeStart();
+  if(h.startsWith("#/brand"))return pageBrand();
+  return pageHome();
+}
+const main=()=>$("#main");
+
+// ------------------------------------------------------------------ home
+async function pageHome(){
+  const projects=await api("/api/projects");
+  main().innerHTML=`<div class="page">
+   <div class="hero"><h1>Make anime ads and captioned videos</h1>
+   <p>Caption any video word by word in Arabic, French, English or Japanese. Dub it with AI voices. Or turn a scene script into a full anime ad with voices, effects, music and your brand.</p></div>
+   <div class="starts">
+    <div class="card start" onclick="location.hash='#/caption'"><div class="big">✎</div><h3>Caption Studio</h3><p>Upload a video → transcript → paste your script → animated captions, location tag, CTA, Arabic dub, TikTok/Reels/YouTube export.</p><div class="go">Start captioning →</div></div>
+    <div class="card start" onclick="location.hash='#/generate'"><div class="big">✦</div><h3>Script → Video</h3><p>Write scenes like <bdi dir="rtl">«المشهد 1 – غزو الأوراق»</bdi>. The director builds the shots, voices, word-synced captions, music and end card.</p><div class="go">Write a script →</div></div>
+    <div class="card start" onclick="location.hash='#/analyze'"><div class="big">◎</div><h3>Analyzer</h3><p>Break a reference ad down second by second: shots, colours, motion, camera, speech. Then remix it.</p><div class="go">Analyze a video →</div></div>
+   </div>
+   <div class="page-head"><h1 style="font-size:18px">Recent projects</h1></div>
+   ${projects.length?`<div class="grid">${projects.map(p=>`<div class="card proj" onclick="location.hash='#/p/${p.id}'">
+     <div class="th" style="${p.thumb?`background-image:url('${p.thumb}')`:""}">${p.thumb?"":({caption:"✎",generate:"✦",analyze:"◎"}[p.kind]||"")}</div>
+     <div class="meta"><b dir="auto">${esc(p.name)}</b><span class="tag ${p.kind}">${p.kind}</span></div></div>`).join("")}</div>`
+     :`<p class="muted">No projects yet.</p>`}
+  </div>`;
+}
+
+// ------------------------------------------------------------------ caption studio
+function pageCaptionStart(){
+  main().innerHTML=`<div class="page"><div class="page-head"><h1>Caption Studio</h1></div>
+   <div class="drop" id="drop"><div class="big">⇪</div><b>Drop a video here or click to upload</b><br><span class="small">MP4, MOV, WebM · speech is transcribed automatically (Whisper)</span></div>
+   <div class="row" style="margin-top:14px;max-width:520px"><div><label>Transcription quality</label><select id="wm"><option value="small">Balanced (small)</option><option value="base">Fast (base)</option><option value="medium">Best (medium, slow)</option></select></div>
+   <div><label>Spoken language</label><select id="lang"><option value="">Auto-detect</option><option value="ar">Arabic</option><option value="fr">French</option><option value="en">English</option><option value="ja">Japanese</option></select></div></div></div>`;
+  const go=async f=>{if(!f)return;const fd=new FormData();fd.append("file",f);toast("Uploading…");
+    const q=`?whisper=${$("#wm").value}${$("#lang").value?`&language=${$("#lang").value}`:""}`;
+    const r=await api("/api/caption"+q,{method:"POST",body:fd});location.hash=`#/p/${r.project}`;track(r.job,"Transcribing",()=>openProject(r.project))};
+  dropZone($("#drop"),"video/*",go);
+}
+function dropZone(el,accept,cb){el.onclick=async()=>cb(await pickFile(accept));
+  el.ondragover=e=>{e.preventDefault();el.classList.add("over")};el.ondragleave=()=>el.classList.remove("over");
+  el.ondrop=e=>{e.preventDefault();el.classList.remove("over");cb(e.dataTransfer.files[0])}}
+
+let P=null, T=1.0, TAB="captions";
+async function openProject(pid){
+  P=await api(`/api/projects/${pid}`);
+  if(P.kind==="caption")return captionEditor();
+  if(P.kind==="generate")return generateEditor();
+  if(P.kind==="analyze")return analyzeView();
+}
+const saveP=debounce(async()=>{await api(`/api/projects/${P.id}`,{method:"PUT",json:P})},500);
+function touch(){saveP();refreshFrame()}
+const refreshFrame=debounce(async()=>{
+  if(!P||P.kind!=="caption")return;const img=$("#frame");if(!img)return;$("#frLoad").style.display="block";
+  const r=await fetch(`/api/projects/${P.id}/frame`,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({t:T,cues:P.cues,style:P.style,style_overrides:P.style_overrides,overlays:P.overlays,format:P.format,reframe:P.reframe,focus_x:P.focus_x})});
+  const b=await r.blob();img.src=URL.createObjectURL(b);img.onload=()=>{$("#frLoad").style.display="none";const s=$("#screen");if(s)s.style.aspectRatio=`${img.naturalWidth}/${img.naturalHeight}`}},180);
+
+function captionEditor(){
+  const transcribing=!P.cues?.length&&!P.transcript;
+  main().innerHTML=`<div class="page">
+   <div class="page-head"><input id="pname" value="${esc(P.name)}" style="max-width:360px;font-size:18px;font-weight:650;background:transparent;border-color:transparent" dir="auto">
+     <span class="tag caption">caption</span><span class="muted small">${fmtT(P.duration)} · ${P.width}×${P.height}${P.language?` · ${P.language}`:""}</span><span class="sp"></span>
+     <button onclick="TAB='export';captionEditor()" class="primary">Export ↗</button></div>
+   <div class="editor">
+    <div class="stage">
+     <div class="screen" id="screen"><img id="frame"><span class="loading" id="frLoad">rendering…</span></div>
+     <div class="scrub"><button class="ghost" id="prevCue">⏮</button><input type="range" id="scrub" min="0" max="${P.duration}" step="0.04" value="${T}"><button class="ghost" id="nextCue">⏭</button><span class="time" id="tlabel">${fmtT(T)} / ${fmtT(P.duration)}</span></div>
+     <video class="src" id="srcv" src="/files/${P.id}/${P.source}" controls preload="metadata"></video>
+     <div class="small muted" style="margin-top:6px">The large view is the styled frame; the player below plays the original with sound. Pause or scrub to update.</div>
+    </div>
+    <div>
+     <div class="tabs">${["captions","style","overlays","export"].map(t=>`<div class="tab ${TAB===t?"on":""}" data-tab="${t}">${{captions:"Captions",style:"Style",overlays:"Overlays",export:"Export & dub"}[t]}</div>`).join("")}</div>
+     <div id="tabBody">${transcribing?`<div class="card"><b>Transcribing…</b><div class="bar" style="margin-top:10px"><i id="trBar"></i></div><div class="small muted" id="trLog" style="margin-top:8px"></div></div>`:""}</div>
+    </div>
+   </div></div>`;
+  $("#pname").onchange=e=>{P.name=e.target.value;saveP()};
+  $$(".tab").forEach(t=>t.onclick=()=>{TAB=t.dataset.tab;captionEditor()});
+  const sc=$("#scrub"),v=$("#srcv");
+  const setT=(t,fromVideo)=>{T=Math.max(0,Math.min(P.duration,t));sc.value=T;$("#tlabel").textContent=`${fmtT(T)} / ${fmtT(P.duration)}`;if(!fromVideo)v.currentTime=T;markActive();refreshFrame()};
+  sc.oninput=()=>setT(+sc.value);
+  v.onpause=()=>setT(v.currentTime,true);v.onseeked=()=>{if(v.paused)setT(v.currentTime,true)};
+  v.ontimeupdate=()=>{if(!v.paused){sc.value=v.currentTime;$("#tlabel").textContent=`${fmtT(v.currentTime)} / ${fmtT(P.duration)}`;T=v.currentTime;markActive()}};
+  $("#prevCue").onclick=()=>{const c=[...(P.cues||[])].reverse().find(c=>c.start<T-0.1);if(c)setT(c.start+Math.min(1.2,(c.end-c.start)*.6))};
+  $("#nextCue").onclick=()=>{const c=(P.cues||[]).find(c=>c.start>T+0.05);if(c)setT(c.start+Math.min(1.2,(c.end-c.start)*.6))};
+  window.setT=setT;
+  if(!transcribing)renderTab();
+  refreshFrame();
+  if(transcribing)document.addEventListener("job",function h(e){const j=e.detail;if(j.project!==P.id)return;
+    const b=$("#trBar");if(b)b.style.width=Math.max(8,j.progress*100)+"%";const l=$("#trLog");if(l)l.textContent=(j.log||[]).slice(-1)[0]||"";
+    if(j.status!=="running"){document.removeEventListener("job",h);openProject(P.id)}});
+}
+function markActive(){$$(".cue").forEach(el=>{const c=P.cues[+el.dataset.i];el.classList.toggle("active",c&&T>=c.start&&T<c.end)})}
+function renderTab(){const b=$("#tabBody");({captions:tabCaptions,style:tabStyle,overlays:tabOverlays,export:tabExport})[TAB](b)}
+
+function tabCaptions(b){
+  const roles=["narrator",...META.roles.filter(r=>r!=="narrator")];
+  b.innerHTML=`<div class="row" style="margin-bottom:12px"><button class="primary" id="pasteBtn">Paste your script</button><button id="resegBtn">Re-split from speech</button><button id="addCue">+ Caption</button></div>
+   <div class="small muted" style="margin-bottom:10px">Tip: wrap words in <b>[brackets]</b> to highlight them. A new line in the box becomes a line break in the caption.</div>
+   <div id="cues">${(P.cues||[]).map((c,i)=>`<div class="cue" data-i="${i}">
+    <div class="tc" onclick="setT(${c.start+Math.min(1.2,(c.end-c.start)*.6)})"><b>${fmtT(c.start)}</b><br>${fmtT(c.end)}<br><span class="small">${(c.end-c.start).toFixed(1)}s</span></div>
+    <div><textarea dir="auto" data-k="text" data-i="${i}" rows="2">${esc((c.text||"").replace(/\\N/g,"\n"))}</textarea>${c.original?`<div class="orig" dir="auto">${esc(c.original)}</div>`:""}</div>
+    <div class="side"><select data-k="speaker" data-i="${i}">${roles.map(r=>`<option ${c.speaker===r?"selected":""}>${r}</option>`).join("")}</select>
+      <input type="color" data-k="highlight" data-i="${i}" value="${c.highlight||P.style_overrides?.highlight||BRAND.accent}" title="highlight colour">
+      <button class="ghost small" onclick="delCue(${i})">✕</button></div></div>`).join("")||`<p class="muted">No speech found. Add captions manually or paste a script.</p>`}</div>`;
+  $$("#cues [data-k]").forEach(el=>el.oninput=()=>{const c=P.cues[+el.dataset.i];let v=el.value;if(el.dataset.k==="text")v=v.replace(/\n/g,"\\N");c[el.dataset.k]=v;touch()});
+  $("#pasteBtn").onclick=scriptModal;
+  $("#resegBtn").onclick=async()=>{const r=await api(`/api/projects/${P.id}/resegment`,{method:"POST",json:{}});P.cues=r.cues;renderTab();refreshFrame()};
+  $("#addCue").onclick=()=>{P.cues=P.cues||[];P.cues.push({start:T,end:Math.min(P.duration,T+2),text:"…"});P.cues.sort((a,b)=>a.start-b.start);touch();renderTab()};
+  markActive();
+}
+window.delCue=i=>{P.cues.splice(i,1);touch();renderTab()};
+function scriptModal(){
+  modal(`<h2>Paste your script</h2><p class="muted small">Any format: scenes with «quotes», "Speaker: line", or one caption per line. Lines are matched to the speech automatically by length and timing; speakers are detected from scene titles.</p>
+   <textarea id="scriptTxt" dir="auto" style="min-height:280px">${esc(P.script||"")}</textarea>
+   <div class="row" style="margin-top:12px"><select id="exSel" class="auto" style="width:auto"><option value="">Load an example…</option>${META.examples.map(e=>`<option>${e}</option>`).join("")}</select><span></span>
+   <label class="auto" style="margin:0"><input type="checkbox" id="autoHl" checked style="width:auto"> auto-highlight</label>
+   <button class="auto" onclick="closeModal()">Cancel</button><button class="primary auto" id="applyScript">Apply to video</button></div>`);
+  $("#exSel").onchange=async e=>{if(!e.target.value)return;$("#scriptTxt").value=(await api(`/api/examples/${e.target.value}`)).text};
+  $("#applyScript").onclick=async()=>{const r=await api(`/api/projects/${P.id}/script`,{method:"POST",json:{text:$("#scriptTxt").value,highlight:$("#autoHl").checked}});
+    P.cues=r.cues;P.script=$("#scriptTxt").value;closeModal();toast(`✓ ${r.lines} lines matched to the speech`);renderTab();refreshFrame()};
+}
+
+function tabStyle(b){
+  const o=P.style_overrides=P.style_overrides||{};
+  const demo={pop:`<span style="background:#0e0f12;padding:3px 9px;border-radius:7px">مرحبا <span style="color:${o.highlight||"#ffc633"}">بكم</span></span>`,
+    karaoke:`<span style="background:#0e0f12;padding:3px 9px;border-radius:7px;color:#999">Hello <span style="color:#ffc633;font-size:17px">world</span></span>`,
+    impact:`<span style="font-size:19px;-webkit-text-stroke:1.5px #000;color:#fff">BIG <span style="color:#ffd400">WORDS</span></span>`,
+    classic:`<span style="text-shadow:0 0 3px #000,1px 1px 2px #000">Cinema subtitle</span>`,
+    neon:`<span style="color:#fff;text-shadow:0 0 8px #38e8ff,0 0 14px #38e8ff">Neon glow</span>`,
+    boxed:`<span style="background:#ffc633;color:#111;padding:2px 7px;border-radius:6px">Boxed</span> <span style="background:#ff4d5e;color:#111;padding:2px 7px;border-radius:6px">words</span>`};
+  b.innerHTML=`<div class="section-title">Caption style</div><div class="styles">${Object.entries(META.caption_styles).map(([k,l])=>`<div class="style-card ${P.style===k?"on":""}" data-s="${k}"><div class="demo">${demo[k]||k}</div>${esc(l)}</div>`).join("")}</div>
+   <div class="row"><div><label>Highlight colour</label><input type="color" id="hl" value="${o.highlight||BRAND.accent}"></div><div><label>Text colour</label><input type="color" id="tc" value="${o.color||"#ffffff"}"></div><div><label>Box colour</label><input type="color" id="bc" value="${o.box_color||"#0e0f12"}"></div></div>
+   <label>Size · <span id="szv">${o.size||"default"}</span></label><input type="range" id="sz" min="0.03" max="0.11" step="0.002" value="${o.size||0.058}">
+   <label>Vertical position · <span id="yv">${o.y||"default"}</span></label><input type="range" id="yy" min="0.1" max="0.95" step="0.01" value="${o.y||0.86}">
+   <label>Box opacity</label><input type="range" id="ba" min="0" max="1" step="0.02" value="${o.box_alpha??0.62}">
+   <label>Words per chunk (0 = whole line)</label><input type="range" id="ck" min="0" max="6" step="1" value="${o.chunk??""}">
+   <div class="row" style="margin-top:12px"><button id="resetStyle">Reset style tweaks</button></div>`;
+  $$(".style-card").forEach(c=>c.onclick=()=>{P.style=c.dataset.s;touch();tabStyle(b)});
+  const bind=(id,k,num)=>{$(id).oninput=e=>{o[k]=num?+e.target.value:e.target.value;if($(id+"v"))$(id+"v").textContent=e.target.value;touch()}};
+  bind("#hl","highlight");bind("#tc","color");bind("#bc","box_color");bind("#sz","size",1);bind("#yy","y",1);bind("#ba","box_alpha",1);bind("#ck","chunk",1);
+  $("#sz").oninput=e=>{o.size=+e.target.value;$("#szv").textContent=e.target.value;touch()};$("#yy").oninput=e=>{o.y=+e.target.value;$("#yv").textContent=e.target.value;touch()};
+  $("#resetStyle").onclick=()=>{P.style_overrides={highlight:BRAND.accent};touch();tabStyle(b)};
+}
+
+function tabOverlays(b){
+  P.overlays=P.overlays||[];
+  const find=t=>P.overlays.find(o=>o.type===t);
+  const loc=P.overlays.filter(o=>o.type==="location");const cta=find("cta");const logo=find("logo");const prog=find("progress");
+  const locKey=Object.entries(META.locations).find(([k,v])=>loc[0]&&v.ar===loc[0].title)?.[0]||(loc[0]?"custom":"");
+  b.innerHTML=`<div class="card" style="margin-bottom:12px"><div class="section-title">📍 Location tag</div>
+    <select id="locSel"><option value="">None</option>${Object.entries(META.locations).map(([k,v])=>`<option value="${k}" ${locKey===k?"selected":""}>${v.ar} · ${v.label}</option>`).join("")}<option value="custom" ${locKey==="custom"?"selected":""}>Custom…</option></select>
+    <div class="row"><div><label>Title</label><input id="locT" dir="auto" value="${esc(loc[0]?.title||"")}"></div><div><label>Subtitle</label><input id="locS" value="${esc(loc[0]?.subtitle||"")}"></div></div>
+    <div class="row"><label class="auto" style="margin:8px 0 0"><input type="checkbox" id="locEnd" ${loc.length>1||!loc.length?"checked":""} style="width:auto"> also show at the end</label><div><label>Corner</label><select id="locPos"><option value="top_left">top left</option><option value="top_right" ${loc[0]?.position==="top_right"?"selected":""}>top right</option></select></div></div></div>
+   <div class="card" style="margin-bottom:12px"><div class="section-title">📣 Call-to-action end card</div>
+    <label class="auto"><input type="checkbox" id="ctaOn" ${cta?"checked":""} style="width:auto"> show during the last seconds</label>
+    <div class="row"><div><label>Title</label><input id="ctaT" dir="auto" value="${esc(cta?.title??BRAND.name)}"></div><div><label>Subtitle</label><input id="ctaS" dir="auto" value="${esc(cta?.subtitle??BRAND.tagline)}"></div></div>
+    <div class="row"><div><label>Button</label><input id="ctaB" dir="auto" value="${esc(cta?.button??BRAND.cta)}"></div><div><label>Seconds</label><input id="ctaD" type="number" min="1" max="10" step="0.5" value="${cta?(+(cta.end-cta.start).toFixed(1)):3}"></div></div></div>
+   <div class="card"><div class="section-title">◆ Brand</div>
+    <label class="auto"><input type="checkbox" id="logoOn" ${logo?"checked":""} ${BRAND.logo?"":"disabled"} style="width:auto"> logo watermark ${BRAND.logo?"":"<span class='muted'>(upload one in Brand kit)</span>"}</label>
+    <label class="auto"><input type="checkbox" id="progOn" ${prog?"checked":""} style="width:auto"> progress bar</label>
+    <label>Accent colour</label><input type="color" id="acc" value="${(loc[0]||cta||{}).accent||BRAND.accent}"></div>`;
+  const apply=()=>{const acc=$("#acc").value;const D=P.duration;const ov=[];
+    const t=$("#locT").value.trim();if(t){const base={type:"location",title:t,subtitle:$("#locS").value,accent:acc,position:$("#locPos").value};
+      ov.push({...base,start:0.3,end:Math.min(3.4,D)});if($("#locEnd").checked)ov.push({...base,start:Math.max(0,D-3.3),end:D-0.1})}
+    if($("#ctaOn").checked){const d=+$("#ctaD").value||3;ov.push({type:"cta",title:$("#ctaT").value,subtitle:$("#ctaS").value,button:$("#ctaB").value,start:Math.max(0,D-d),end:D,accent:acc,y:0.5})}
+    if($("#logoOn").checked&&BRAND.logo)ov.push({type:"logo",image:BRAND.logo,position:"top_right",size:0.12,start:0,end:D});
+    if($("#progOn").checked)ov.push({type:"progress",accent:acc,start:0,end:D});
+    P.overlays=ov;touch()};
+  $("#locSel").onchange=e=>{const v=META.locations[e.target.value];if(v){$("#locT").value=v.ar;$("#locS").value=v.label}else if(!e.target.value){$("#locT").value="";$("#locS").value=""}apply()};
+  ["#locT","#locS","#locEnd","#locPos","#ctaOn","#ctaT","#ctaS","#ctaB","#ctaD","#logoOn","#progOn","#acc"].forEach(id=>{$(id).oninput=apply;$(id).onchange=apply});
+}
+
+function tabExport(b){
+  P.dub=P.dub||{enabled:false,model:"eleven_multilingual_v2"};
+  b.innerHTML=`<div class="card" style="margin-bottom:12px"><div class="section-title">Format</div>
+    <div class="row"><div><label>Export preset</label><select id="preset">${Object.entries(META.export_presets).map(([k,l])=>`<option value="${k}" ${P.export===k?"selected":""}>${l}</option>`).join("")}</select></div>
+    <div><label>Reframe</label><select id="reframe"><option value="fit_blur">Fit + blurred fill</option><option value="crop" ${P.reframe==="crop"?"selected":""}>Crop to fill</option></select></div></div>
+    <label>Crop focus (left ↔ right)</label><input type="range" id="fx" min="0" max="1" step="0.01" value="${P.focus_x??0.5}"></div>
+   <div class="card" style="margin-bottom:12px"><div class="section-title">🎙 AI dub</div>
+    <label class="auto"><input type="checkbox" id="dubOn" ${P.dub.enabled?"checked":""} style="width:auto"> Replace the spoken lines with AI voices of your captions (original music & SFX are kept, old voices ducked)</label>
+    <div class="row"><div><label>Voice model</label><select id="dubModel">${META.voice_models.map(m=>`<option ${P.dub.model===m?"selected":""}>${m}</option>`).join("")}</select></div></div>
+    <div class="small muted" style="margin-top:6px">Each caption uses its speaker's voice (villain, hero, civilian, narrator…). Captions are re-timed to the new voices automatically.</div></div>
+   <button class="primary" id="expBtn" style="width:100%;justify-content:center;padding:12px">Export video</button>
+   <div class="bar" style="margin:12px 0"><i id="expBar"></i></div><div class="small muted" id="expLog"></div>
+   <div class="section-title" style="margin-top:16px">Exports</div><div class="list-renders">${(P.renders||[]).map(r=>`<div class="r"><b>${esc(META.export_presets[r.preset]||r.preset)}</b>
+     <a class="btn" href="${r.video}" target="_blank">▶ Play</a><a class="btn" href="${r.video}" download>⬇ MP4</a><a class="btn" href="${r.srt}" download>SRT</a></div>`).join("")||`<p class="muted small">Nothing exported yet.</p>`}</div>`;
+  const fmtFor=k=>({tiktok:"9:16_1080",instagram_feed:"4:5",youtube:"16:9_1080",square:"1:1",original:"source"}[k]||"source");
+  $("#preset").onchange=e=>{P.export=e.target.value;P.format=fmtFor(P.export);touch()};
+  $("#reframe").onchange=e=>{P.reframe=e.target.value;touch()};$("#fx").oninput=e=>{P.focus_x=+e.target.value;touch()};
+  $("#dubOn").onchange=e=>{P.dub.enabled=e.target.checked;saveP()};$("#dubModel").onchange=e=>{P.dub.model=e.target.value;saveP()};
+  $("#expBtn").onclick=async()=>{await api(`/api/projects/${P.id}`,{method:"PUT",json:P});
+    const r=await api(`/api/projects/${P.id}/export`,{method:"POST",json:{preset:P.export||"original"}});$("#expBtn").disabled=true;
+    const h=e=>{const j=e.detail;if(j.id!==r.job)return;const bar=$("#expBar");if(bar)bar.style.width=j.progress*100+"%";const l=$("#expLog");if(l)l.textContent=(j.log||[]).slice(-1)[0]||""};
+    document.addEventListener("job",h);
+    await track(r.job,"Export",async()=>{P=await api(`/api/projects/${P.id}`);if(TAB==="export"&&$("#tabBody"))tabExport($("#tabBody"))});
+    document.removeEventListener("job",h);const btn=$("#expBtn");if(btn)btn.disabled=false};
+}
+
+// ------------------------------------------------------------------ script -> video
+async function pageGenerateStart(){
+  main().innerHTML=`<div class="page"><div class="page-head"><h1>Script → Video</h1></div>
+   <div class="gen" style="grid-template-columns:minmax(0,1.3fr) 380px">
+    <div class="card"><div class="row"><div class="section-title" style="margin:0">Your script</div><select id="exSel" class="auto" style="width:auto"><option value="">Load an example…</option>${META.examples.map(e=>`<option>${e}</option>`).join("")}</select></div>
+     <textarea id="script" dir="auto" style="min-height:420px;margin-top:10px" placeholder="المشهد 1 – غزو الأوراق&#10;«سأسيطر على مدينة عنابة بفوضى الأوراق!»&#10;&#10;Scene 2 - The restaurant nightmare&#10;Owner: &quot;Too many orders!&quot;"></textarea>
+     <div class="small muted" style="margin-top:8px">Scenes: «المشهد N – title», «Scene N - title», «Scène N – titre». Lines: «…», "…", or Speaker: line. Speakers (الوحش / البطل / Hero / Le monstre…) get their own voices; lines without a speaker are assigned from the scene's story beat.</div></div>
+    <div class="card"><div class="section-title">Settings</div>
+     <label>Brand name</label><input id="bName" value="${esc(BRAND.name)}">
+     <div class="row"><div><label>Business</label><input id="bBiz" value="${esc(BRAND.business)}"></div><div><label>Location</label><select id="bLoc">${Object.entries(META.locations).map(([k,v])=>`<option value="${k}" ${BRAND.location===k?"selected":""}>${v.ar}</option>`).join("")}<option value="" ${!BRAND.location?"selected":""}>none</option></select></div></div>
+     <label>Tagline</label><input id="bTag" dir="auto" value="${esc(BRAND.tagline)}"><label>Call to action</label><input id="bCta" dir="auto" value="${esc(BRAND.cta)}">
+     <div class="row"><div><label>Format</label><select id="fmt"><option>16:9</option><option>9:16</option><option>1:1</option></select></div><div><label>Visual style</label><select id="vis">${META.visual_styles.map(v=>`<option>${v}</option>`).join("")}</select></div></div>
+     <div class="row"><div><label>Captions</label><select id="cap">${Object.entries(META.caption_styles).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></div><div><label>Voice model</label><select id="vm">${META.voice_models.map(m=>`<option>${m}</option>`).join("")}</select></div></div>
+     <label class="auto" style="margin-top:12px"><input type="checkbox" id="ins" checked style="width:auto"> add action insert shots per scene</label>
+     <button class="primary" id="build" style="width:100%;justify-content:center;margin-top:16px;padding:12px">Build storyboard ✦</button></div>
+   </div></div>`;
+  $("#exSel").onchange=async e=>{if(e.target.value)$("#script").value=(await api(`/api/examples/${e.target.value}`)).text};
+  $("#build").onclick=async()=>{try{const p=await api("/api/generate",{method:"POST",json:{script:$("#script").value,format:$("#fmt").value,visual:$("#vis").value,captions:$("#cap").value,voice_model:$("#vm").value,inserts:$("#ins").checked,
+      brand:{name:$("#bName").value,business:$("#bBiz").value,location:$("#bLoc").value,tagline:$("#bTag").value,cta:$("#bCta").value}}});location.hash=`#/p/${p.id}`}catch(e){toast("⚠ "+e.message,5000)}};
+}
+const GRADE_COL={none:"#8a8d99",inferno:"#ff4d5e",gold:"#ffc633",dusk:"#e8916b",night:"#5aa9ff",dream:"#c7b8ff"};
+const CAMS=["static","zoom_in","zoom_out","push","pan_left","pan_right","tilt_up","tilt_down","crane_up","dutch"];
+const FXS=["lightning","speedlines","embers","aura","glow","shockwave","impact","flash"];
+function generateEditor(){
+  const sb=P.storyboard;const shots=sb.shots;
+  const roles=Object.keys(sb.cast||{});
+  main().innerHTML=`<div class="page">
+   <div class="page-head"><input id="pname" value="${esc(P.name)}" style="max-width:360px;font-size:18px;font-weight:650;background:transparent;border-color:transparent" dir="auto"><span class="tag generate">generate</span>
+    <span class="muted small">${shots.length} shots · ${sb.width}×${sb.height}</span><span class="sp"></span>
+    <a class="btn" href="/files/${P.id}/prompts.md" target="_blank">AI art prompts</a><button id="pv">Quick preview</button><button class="primary" id="full">Render full quality</button></div>
+   <div class="timeline">${shots.map((s,i)=>`<div style="flex:${+s.duration||2.5};background:${GRADE_COL[s.grade||"none"]}" onclick="document.getElementById('shot${i}').scrollIntoView({behavior:'smooth',block:'center'})" title="${esc(s.id)}">${i+1}</div>`).join("")}</div>
+   <div class="gen" style="grid-template-columns:minmax(0,1fr) 400px">
+    <div>${shots.map((s,i)=>{const cam=typeof s.camera==="object"?s.camera:{move:s.camera||"static"};const fxOn=new Set((s.fx||[]).map(f=>typeof f==="string"?f:f.type));const ln=s.line||{};
+      const media=s.image||s.video;const bg=s.image?`background-image:url('/files/${P.id}/${s.image}')`:"";
+      return `<div class="shot" id="shot${i}"><div><div class="thumb" style="${bg}" onclick="shotAsset(${i})">${media?(s.video?"🎬 clip":""):"＋ image / AI clip"}</div>
+        <div class="small muted" style="margin-top:6px">${s.duration==="auto"?"auto (voice)":(+s.duration).toFixed(1)+"s"}</div></div>
+       <div><div class="hd"><b>#${i+1}</b>${s.beat?`<span class="beat ${s.beat}">${s.beat}</span>`:""}<span class="small muted" dir="auto">${esc(s.scene_title||"")}</span></div>
+        ${s.line||!String(s.id).includes("insert")?`<div class="row"><select class="auto" style="width:110px" data-i="${i}" data-k="who">${[...new Set([...roles,"narrator"])].map(r=>`<option ${ln.who===r?"selected":""}>${r}</option>`).join("")}</select>
+          <input dir="auto" data-i="${i}" data-k="text" value="${esc(ln.text||"")}" placeholder="spoken line (optional)"></div>`:""}
+        <div class="row" style="margin-top:6px"><select data-i="${i}" data-k="move">${CAMS.map(c=>`<option ${cam.move===c?"selected":""}>${c}</option>`).join("")}</select>
+          <select data-i="${i}" data-k="grade">${Object.keys(GRADE_COL).map(g=>`<option ${s.grade===g?"selected":""}>${g}</option>`).join("")}</select>
+          <input data-i="${i}" data-k="duration" value="${s.duration}" title="seconds or auto" style="max-width:80px"></div>
+        <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">${FXS.map(f=>`<span class="chip ${fxOn.has(f)?"on":""}" onclick="toggleFx(${i},'${f}')">${f}</span>`).join("")}</div>
+        <details style="margin-top:6px"><summary class="small muted" style="cursor:pointer">AI art prompt</summary><textarea data-i="${i}" data-k="prompt" style="margin-top:6px;font-size:12px">${esc(s.prompt||"")}</textarea></details>
+       </div></div>`}).join("")}</div>
+    <div class="stage"><div class="card"><div class="section-title">Preview</div><div id="player">${P.renders?.[0]?`<video class="player" src="${P.renders[0].video}" ${P.thumb?`poster="${P.thumb}"`:""} controls></video>`:`<div class="screen"><span class="muted small">Render a preview to watch it here</span></div>`}</div>
+     <div class="bar" style="margin:12px 0"><i id="rBar"></i></div><div class="small muted" id="rLog"></div>
+     <div class="section-title" style="margin-top:14px">Renders</div><div class="list-renders">${(P.renders||[]).map(r=>`<div class="r"><b>${r.preview?"Preview":"Full quality"}</b><a class="btn" href="${r.video}" target="_blank">▶</a><a class="btn" href="${r.video}" download>⬇</a></div>`).join("")||`<p class="muted small">none yet</p>`}</div>
+     <div class="small muted" style="margin-top:10px">Shots without art render as painted placeholders, so you can check timing, voices and captions first. Click a thumbnail to drop in AI images or clips.</div></div></div>
+   </div></div>`;
+  $("#pname").onchange=e=>{P.name=e.target.value;saveP()};
+  $$("[data-k]").forEach(el=>el.onchange=()=>{const s=shots[+el.dataset.i];const k=el.dataset.k,v=el.value;
+    if(k==="who"||k==="text"){s.line=s.line||{at:0.25};s.line[k]=v;if(!s.line.text)delete s.line}
+    else if(k==="move"){s.camera={...(typeof s.camera==="object"?s.camera:{}),move:v}}
+    else if(k==="duration"){s.duration=v==="auto"?"auto":(+v||2)}else s[k]=v;saveStoryboard()});
+  $("#pv").onclick=()=>renderGen(true);$("#full").onclick=()=>renderGen(false);
+}
+const saveStoryboard=debounce(()=>api(`/api/projects/${P.id}`,{method:"PUT",json:{storyboard:P.storyboard,name:P.name}}),400);
+window.toggleFx=(i,f)=>{const s=P.storyboard.shots[i];s.fx=s.fx||[];const j=s.fx.findIndex(x=>(typeof x==="string"?x:x.type)===f);
+  if(j>=0)s.fx.splice(j,1);else s.fx.push(f==="impact"?{type:"impact",at:0.1,frames:2}:f);saveStoryboard();generateEditor()};
+window.shotAsset=async i=>{const f=await pickFile("image/*,video/*");if(!f)return;const fd=new FormData();fd.append("file",f);
+  const r=await api(`/api/projects/${P.id}/assets`,{method:"POST",body:fd});const s=P.storyboard.shots[i];delete s.image;delete s.video;
+  if(f.type.startsWith("video"))s.video=r.path;else s.image=r.path;await api(`/api/projects/${P.id}`,{method:"PUT",json:{storyboard:P.storyboard}});generateEditor()};
+async function renderGen(preview){
+  await api(`/api/projects/${P.id}`,{method:"PUT",json:{storyboard:P.storyboard}});
+  const r=await api(`/api/projects/${P.id}/render`,{method:"POST",json:{preview}});
+  const h=e=>{const j=e.detail;if(j.id!==r.job)return;const b=$("#rBar");if(b)b.style.width=j.progress*100+"%";const l=$("#rLog");if(l)l.textContent=(j.log||[]).slice(-1)[0]||""};
+  document.addEventListener("job",h);
+  await track(r.job,preview?"Preview render":"Full render",async()=>{P=await api(`/api/projects/${P.id}`);generateEditor()});
+  document.removeEventListener("job",h);
+}
+
+// ------------------------------------------------------------------ analyzer
+function pageAnalyzeStart(){
+  main().innerHTML=`<div class="page"><div class="page-head"><h1>Analyzer</h1></div>
+  <div class="drop" id="drop"><div class="big">◎</div><b>Drop a reference video</b><br><span class="small">second-by-second breakdown · shots · colours · motion · camera · speech</span></div></div>`;
+  dropZone($("#drop"),"video/*",async f=>{if(!f)return;const fd=new FormData();fd.append("file",f);toast("Uploading…");
+    const r=await api("/api/analyze",{method:"POST",body:fd});location.hash=`#/p/${r.project}`;track(r.job,"Analysis",()=>openProject(r.project))});
+}
+function analyzeView(){
+  const s=P.summary;
+  main().innerHTML=`<div class="page"><div class="page-head"><h1 dir="auto">${esc(P.name)}</h1><span class="tag analyze">analysis</span><span class="sp"></span>
+   ${P.report?`<a class="btn" href="${P.report}" target="_blank">Open report ↗</a><button class="primary" id="remix">Remix as storyboard ✦</button>`:""}</div>
+   ${s?`<div class="kpis"><div class="card kpi"><b>${s.n_shots}</b><span>shots</span></div><div class="card kpi"><b>${s.avg_shot_length}s</b><span>average shot</span></div>
+   <div class="card kpi"><b>${s.cuts_per_minute}</b><span>cuts per minute</span></div><div class="card kpi"><b>${s.high_energy_seconds}</b><span>high-energy seconds</span></div></div>
+   <iframe class="report" src="${P.report}"></iframe>`:`<div class="card"><b>Analyzing…</b><div class="bar" style="margin-top:10px"><i id="aBar" style="width:10%"></i></div></div>`}</div>`;
+  if($("#remix"))$("#remix").onclick=async()=>{const q=await api(`/api/projects/${P.id}/remix`,{method:"POST"});location.hash=`#/p/${q.id}`};
+  if(!s)document.addEventListener("job",function h(e){if(e.detail.project!==P.id)return;const b=$("#aBar");if(b)b.style.width=Math.max(10,e.detail.progress*100)+"%";if(e.detail.status!=="running"){document.removeEventListener("job",h);openProject(P.id)}});
+}
+
+// ------------------------------------------------------------------ brand kit
+function pageBrand(){
+  const b=BRAND;
+  main().innerHTML=`<div class="page" style="max-width:760px"><div class="page-head"><h1>Brand kit</h1></div>
+   <div class="card"><div class="row"><div><label>Brand name</label><input id="n" value="${esc(b.name)}"></div><div><label>Business type</label><input id="biz" value="${esc(b.business)}"></div></div>
+    <div class="row"><div><label>Tagline</label><input id="tag" dir="auto" value="${esc(b.tagline)}"></div><div><label>Call to action</label><input id="cta" dir="auto" value="${esc(b.cta)}"></div></div>
+    <div class="row"><div><label>Default location</label><select id="loc">${Object.entries(META.locations).map(([k,v])=>`<option value="${k}" ${b.location===k?"selected":""}>${v.ar} · ${v.label}</option>`).join("")}<option value="">none</option></select></div><div><label>Accent colour</label><input type="color" id="acc" value="${b.accent}"></div></div>
+    <label>Product description (used in AI art prompts)</label><textarea id="ui">${esc(b.product_ui)}</textarea>
+    <label>Logo</label><div class="row"><div class="auto" style="width:120px;height:64px;border-radius:10px;border:1px solid var(--line);background:#0d0f15 center/contain no-repeat;${b.logo?`background-image:url('/files/brand/${b.logo.split("/").pop()}')`:""}"></div><button class="auto" id="logo">Upload logo</button></div>
+    <button class="primary" id="saveB" style="margin-top:18px">Save brand kit</button></div></div>`;
+  $("#logo").onclick=async()=>{const f=await pickFile("image/*");if(!f)return;const fd=new FormData();fd.append("file",f);await api("/api/brand/logo",{method:"POST",body:fd});BRAND=await api("/api/brand");pageBrand();toast("✓ Logo saved")};
+  $("#saveB").onclick=async()=>{BRAND=await api("/api/brand",{method:"PUT",json:{...b,name:$("#n").value,business:$("#biz").value,tagline:$("#tag").value,cta:$("#cta").value,location:$("#loc").value,accent:$("#acc").value,product_ui:$("#ui").value}});toast("✓ Brand kit saved")};
+}
+boot();
 </script>
 </body>
 </html>

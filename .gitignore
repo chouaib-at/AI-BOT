@@ -1,7 +1,7 @@
-node_modules/
-dist/
+*.mp4
 .env
 __pycache__/
-anime-studio/workspace/
 anime-studio/.venv/
-*.mp4
+anime-studio/workspace/
+dist/
+node_modules/

@@ -317,8 +317,8 @@ class OverlayTrack:
             return
         m = np.zeros((H, W), np.float32)
         cv2.rectangle(m, (x0, y0), (x1, y1), 1.0, -1)
-        k = max(3, int((y1 - y0) * 0.6) | 1)
-        m = cv2.GaussianBlur(m, (k, k), 0)[..., None] * alpha
+        sig = max(4.0, (y1 - y0) * 0.45)
+        m = cv2.GaussianBlur(m, (0, 0), sig)[..., None] * alpha
         frame *= (1 - m)
 
     def _draw_location(self, frame, o, t):
@@ -331,8 +331,8 @@ class OverlayTrack:
         tl, sub = o["_title"], o.get("_sub")
         block_w = int(38 * u) + max(tl.width, sub.width if sub else 0)
         x0 = (self.W - mx - block_w if right else mx) + slide
-        self._shadow_box(frame, x0 - int(10 * u), my - int(4 * u), x0 + block_w + int(10 * u),
-                         my + tl.height + (sub.height if sub else 0), 0.45 * al)
+        self._shadow_box(frame, x0 + int(6 * u), my + int(8 * u), x0 + block_w - int(4 * u),
+                         my + tl.height + (sub.height if sub else 0) - int(6 * u), 0.55 * al)
         # pin
         cx, cy, r = x0 + int(13 * u), my + int(tl.height * 0.45), int(11 * u)
         acc = tx.hex_bgr01(o.get("accent", "#ffc633"))

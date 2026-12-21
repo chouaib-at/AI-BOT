@@ -34,6 +34,17 @@ def target_size(fmt: str, src_w: int, src_h: int) -> tuple[int, int]:
     return FORMATS[fmt]
 
 
+def default_caption_y(src_w: int, src_h: int, W: int, H: int, mode: str = "fit_blur") -> float | None:
+    """Vertical/square exports of wide video: put captions just under the picture band."""
+    if H <= W * 1.05 and not (H >= W and src_w > src_h):
+        return None
+    if mode == "crop" or (src_h >= src_w and H > W):
+        return 0.72  # full-bleed vertical: stay above the TikTok/Reels UI
+    band_h = min(W / src_w, H / src_h) * src_h
+    bottom = (H + band_h) / 2 / H
+    return round(min(0.86, bottom + 0.075), 3)
+
+
 def reframe(frame: np.ndarray, W: int, H: int, mode: str = "fit_blur", focus_x: float = 0.5) -> np.ndarray:
     h, w = frame.shape[:2]
     if (w, h) == (W, H):
@@ -70,8 +81,9 @@ def process_video(src: str, out: str, cues: list[dict], style: str = "pop", styl
     ov = dict(style_overrides or {})
     if caption_y is not None:
         ov["y"] = caption_y
-    if H > W and "y" not in ov:
-        ov["y"] = 0.7  # vertical video: keep captions above the app UI zone
+    dy = default_caption_y(meta["width"], meta["height"], W, H, reframe_mode)
+    if dy and "y" not in ov:
+        ov["y"] = dy
     caps = CaptionTrack(cues, W, H, style, ov)
     ovl = OverlayTrack(overlays or [], W, H, base, meta["duration"])
     dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", src, "-f", "rawvideo", "-pix_fmt", "bgr24", "-"],
