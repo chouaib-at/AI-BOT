@@ -10,7 +10,7 @@ assembly** (camera moves, transitions, captions, real UI inserts, real logo, mus
 The reference this skill was built from is broken down in `reference/breakdown.md`; read it first.
 
 Skill dir: `SK=.claude/skills/anime-ad-video` (in the AI-BOT repo).
-Scripts: `analyze_ref.sh` · `prompts.py` · `tts.py` · `music.py` · `sfx.py` · `assemble.py` (+ `textlayer.js`).
+Scripts: `cam3d.py` (3D camera) · `analyze_ref.sh` · `prompts.py` · `tts.py` · `music.py` · `sfx.py` · `assemble.py` (+ `textlayer.js`).
 
 ## Hard rules (BISTRO)
 - **Ask before generating.** Say what you'll make (story, cast, length, features) and get a yes.
@@ -108,6 +108,40 @@ python3 $SK/scripts/assemble.py PROJECT --only S03,S07                # rebuild 
 Always open `out/sheet.jpg` and a few full-res frames (captions, UI, end card) before sending.
 The mix is loudness-normalised to -14 LUFS, and the music is ducked under the voices.
 
+## 3D camera engine (Higgsfield-style moves from ONE still, CPU only)
+`scripts/cam3d.py` estimates depth with Depth Anything V2 small (ONNX, auto-downloaded to
+`~/.cache/bistro-models`, 99 MB) and re-projects the still for a moving virtual camera. Near things
+move more than far things, so it reads as a real camera, not a flat zoom. Rendering takes about 3 s per
+second of 1080p video (about 15 s with `mblur` 2 at 1920×1080).
+- In shots.json, on `still` / `ui` / `endcard` shots: `"move": "3d:<preset>"`, plus `amount` (0.6–1.5),
+  `ease` (inout|out|in|linear|expo), `handheld` (0–5 = organic shake), `mblur` (1–3 subframes),
+  and `focus_depth` (0–1; the plane that stays still on orbits).
+- Presets:
+  - `dolly_in`, `dolly_out`, `push`
+  - `orbit_l`, `orbit_r` (locked on the subject)
+  - `crane_up`, `crane_down`
+  - `truck_l`, `truck_r`
+  - `dolly_zoom_in`, `dolly_zoom_out` (vertigo; keep `amount` ≤ 1.2 or edges tear)
+  - `fpv` (dive + roll), `handheld`, `static`
+- Standalone: `python3 cam3d.py IMG OUT.mp4 --preset orbit_r --dur 3 --size 1080x1920 --depth-out d.png`.
+- This is how route C (stills, no video model) looks premium: one strong still per shot plus a 3D move.
+  Works best when the image has a clear foreground subject and a background.
+
+## Pro finish (global, under the captions)
+`"finish": {"look": "anime_pop", "bloom": 0.22, "vignette": true, "grain": 5, "fringe": 1, "letterbox": 0.0}`
+- Looks: `anime_pop`, `warm_cinema`, `teal_orange`, `clean_bright`, `night` (also usable per shot as `"grade"`).
+- Defaults that look premium: `anime_pop` + bloom 0.2 + vignette + grain 4–6. Keep `fringe` at 0–1.
+
+## Real AI motion (characters actually moving)
+True video diffusion (Kling/Seedance/Wan/LTX) needs a 24–80 GB GPU. This container has 4 CPUs and no
+GPU, so it can't run them locally. Options:
+1. Higgsfield MCP (route A).
+2. The user generates the clips (route B).
+3. A rented GPU running open weights (Wan 2.2 I2V or LTX-2 distilled). Needs a GPU host that the
+   environment's network allows.
+
+Always combine AI clips with the 3D-camera stills for inserts and wide shots.
+
 ## Analysing a new reference
 `bash $SK/scripts/analyze_ref.sh REF.mp4 OUTDIR` gives cut times, the shot list skeleton, a contact
 sheet, the speech gaps and loudness. Read the sheet, then write the breakdown like `reference/breakdown.md`.
@@ -119,3 +153,7 @@ sheet, the speech gaps and loudness. Read the sheet, then write the breakdown li
   with morphing hands/faces; use `in` to pick the clean 2 s.
 - Text inside AI clips (signs, screens) comes out as gibberish: prompt "no text", and cover screens with `ui` shots.
 - Keep each caption under about 38 characters per line on 9:16.
+
+## Setup (fresh container)
+`pip install --break-system-packages onnxruntime opencv-python-headless` (numpy, Pillow, Playwright and
+ffmpeg are preinstalled). The depth model downloads itself on first use from huggingface.co.

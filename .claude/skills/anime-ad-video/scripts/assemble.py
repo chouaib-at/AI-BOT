@@ -155,6 +155,42 @@ def render_ui(project, s, W, H, out):
     bg.save(out, quality=95)
 
 
+# ---------------------------------------------------------------- looks + finishing (applied with ffmpeg)
+LOOKS = {
+    'anime_pop':   "eq=saturation=1.18:contrast=1.07:brightness=0.01,curves=all='0/0 0.25/0.22 0.75/0.8 1/1'",
+    'warm_cinema': "colorbalance=rs=0.04:gs=0.01:bs=-0.05:rh=0.03:bh=-0.04,eq=saturation=1.08:contrast=1.05,curves=all='0/0.02 0.5/0.5 1/0.97'",
+    'teal_orange': "colorbalance=rs=-0.06:gs=-0.01:bs=0.07:rh=0.07:gh=0.01:bh=-0.06,eq=saturation=1.12:contrast=1.08",
+    'clean_bright': "eq=saturation=1.05:contrast=1.03:brightness=0.03:gamma=1.03",
+    'night':       "colorbalance=rs=-0.05:bs=0.08:rm=-0.03:bm=0.05,eq=brightness=-0.04:saturation=0.9:contrast=1.1",
+    'none': 'null',
+}
+
+
+def finish_chain(cfg, W, H):
+    """Global pro finish: look, bloom, chromatic fringe, vignette, grain, letterbox."""
+    fx = cfg.get('finish', {})
+    if not fx:
+        return 'null'
+    parts = []
+    if fx.get('look'):
+        parts.append(LOOKS.get(fx['look'], fx['look']))
+    if fx.get('bloom'):
+        b = float(fx['bloom'])
+        parts.append("split[fa][fb];[fb]curves=all='0/0 0.62/0 1/1',gblur=sigma=%d[fg];"
+                     "[fa][fg]blend=all_mode=screen:all_opacity=%.2f" % (max(8, W // 60), b))
+    if fx.get('fringe'):
+        k = int(fx['fringe'])
+        parts.append('rgbashift=rh=-%d:bh=%d' % (k, k))
+    if fx.get('vignette'):
+        parts.append('vignette=angle=%.3f' % (math.pi / float(fx.get('vignette_div', 5))))
+    if fx.get('grain'):
+        parts.append('noise=alls=%d:allf=t' % int(fx['grain']))
+    if fx.get('letterbox'):
+        bh = int(H * float(fx['letterbox']))
+        parts.append('drawbox=x=0:y=0:w=iw:h=%d:color=black:t=fill,drawbox=x=0:y=ih-%d:w=iw:h=%d:color=black:t=fill' % (bh, bh, bh))
+    return ','.join(parts) if parts else 'null'
+
+
 # ---------------------------------------------------------------- video segments
 def move_exprs(s, W, H, fps, D):
     """zoompan expressions for camera moves. The input is pre-scaled to 2W x 2H."""
@@ -218,6 +254,18 @@ def build_segment(project, cfg, s, W, H, fps, segdir):
         else:
             img = os.path.join(project, s['src'])
         inp = ['-loop', '1', '-framerate', str(fps), '-t', '%.3f' % (D + 0.2), '-i', img]
+        if str(s.get('move', '')).startswith('3d:'):
+            # real parallax camera move from depth (cam3d.py), then treat the result as a clip
+            sys.path.insert(0, os.path.join(SK, 'scripts'))
+            import cam3d
+            tmp = os.path.join(segdir, s['id'] + '_3d.mp4')
+            cam3d.render(img, tmp, W, H, fps, D + 0.1, s['move'][3:], float(s.get('amount', 1.0)),
+                         s.get('focus_depth'), s.get('ease', 'inout'), float(s.get('handheld', 0)),
+                         int(s.get('mblur', 2)))
+            inp = ['-i', tmp]
+            s = dict(s, move='none', shake=s.get('shake', 0))
+    if typ == 'clip' and str(s.get('move', '')).startswith('3d:'):
+        raise SystemExit('%s: 3d moves need a still, ui or endcard shot (use a frame as a still)' % s['id'])
     z, x, y = move_exprs(s, W, H, fps, D)
     vf = pre + [
         'fps=%d' % fps,
@@ -229,7 +277,7 @@ def build_segment(project, cfg, s, W, H, fps, segdir):
         'setsar=1',
     ]
     if s.get('grade'):
-        vf.append(s['grade'])  # e.g. "eq=saturation=1.1:contrast=1.05"
+        vf.append(LOOKS.get(s['grade'], s['grade']))  # a look name or a raw ffmpeg filter
     tr = s.get('transition', 'cut')
     if tr == 'whip':
         vf.append("avgblur=sizeX=%d:sizeY=1:enable='lt(t,0.1)'" % max(8, W // 30))
@@ -446,7 +494,7 @@ def main():
     cmd = ['ffmpeg', '-v', 'error', '-y', '-i', silent]
     if wav:
         cmd += ['-i', wav]
-    chain, last = [], '0:v'
+    chain, last = ['[0:v]%s[fin]' % finish_chain(cfg, W, H)], 'fin'
     for j, (png, t1, t2) in enumerate(caps):
         d = t2 - t1
         cmd += ['-loop', '1', '-framerate', str(fps), '-t', '%.3f' % d, '-i', png]
