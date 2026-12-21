@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 if command -v apt-get >/dev/null; then
   SUDO=$([ "$(id -u)" = 0 ] && echo "" || echo sudo)
   $SUDO apt-get update -q
-  $SUDO apt-get install -y -q ffmpeg fonts-noto-cjk python3-venv
+  $SUDO apt-get install -y -q ffmpeg fonts-noto-cjk fonts-noto-core libraqm0 python3-venv
 elif command -v brew >/dev/null; then
   brew install ffmpeg font-noto-sans-cjk || brew install ffmpeg
 else
@@ -18,10 +18,10 @@ python3 -m venv .venv
 pip install -q --upgrade pip
 pip install -q -r requirements.txt
 
-# Pre-download the Whisper speech model used by the analyzer (~140 MB)
+# Pre-download the Whisper speech model used by the analyzer (~460 MB)
 python - <<'EOF'
 from faster_whisper import WhisperModel
-WhisperModel("base", device="cpu", compute_type="int8")
+WhisperModel("small", device="cpu", compute_type="int8")
 print("whisper model ready")
 EOF
 

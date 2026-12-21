@@ -1,110 +1,100 @@
 # ⚡ Anime Studio
 
-Analyze an anime ad second by second, then generate new anime-style videos from a storyboard.
+A studio for **anime-style ads and captioned videos**, built for Arabic first and also handling French, English and Japanese.
 
-```
-reference.mp4 ──► ANALYZE ──► per-second report + shot list + transcript
-                     │
-                     ▼
-               STORYBOARD (JSON, editable in the web UI)
-   shots · durations · camera moves · FX · grades · voice lines · SFX · prompts
-                     │      ▲
-                     │      └── your art: AI images / AI video clips / placeholders
-                     ▼
-                  RENDER ──► MP4 (1080p/720p, 16:9 or 9:16) with voices, SFX and music
-```
+| Mode | What it does |
+|---|---|
+| **✎ Caption Studio** | Upload any video. Speech is transcribed (Whisper), you paste your own script (e.g. an Arabic translation) and it is aligned to the speech automatically. You get animated word-by-word captions, a location tag (📍 عنابة), a call-to-action end card and a logo, then export to TikTok/Reels (9:16), Instagram (4:5), YouTube (16:9) or square. Optional **AI dub**: every line is re-voiced (ElevenLabs) in the speaker's voice, fitted into the original timing, with the old voices ducked. |
+| **✦ Script → Video** | Paste a scene script (`المشهد 1 – غزو الأوراق` / `«…»` / `Hero: "…"`). The **director** classifies each scene (threat, problem, hero, fight, product, climax, revolution, finish) and builds shots with camera moves, anime FX, colour grades, SFX, music intensity, voices with **word-synced captions**, AI-art prompts set in your city, and a branded end card. |
+| **◎ Analyzer** | Second-by-second breakdown of a reference video (shots, palette, motion, camera, loudness, speech), with a one-click remix into an editable storyboard. |
+| **◆ Brand kit** | Name, tagline, call to action, accent colour, default city, product description and logo, reused everywhere. |
 
-## Install
+## Quick start
 
 ```bash
-./install.sh
-```
-
-This installs ffmpeg, Noto CJK fonts (for Japanese and Chinese subtitles), a Python venv with OpenCV, PySceneDetect, faster-whisper, FastAPI and NumPy, plus the Whisper `base` model.
-
-Character voices use ElevenLabs. Set `ELEVENLABS_API_KEY`. Without it, videos still render, just without voices.
-
-## Run the web app
-
-```bash
+./install.sh                       # ffmpeg, fonts (Arabic/CJK), Python deps, Whisper model
+export ELEVENLABS_API_KEY=...      # voices & dubbing (everything else works without it)
 . .venv/bin/activate
 uvicorn studio.server:app --port 8000
 ```
 
-Then open http://localhost:8000. You have two ways to start:
+Then open http://localhost:8000.
 
-1. **Drop a reference video.** You get:
-   - a second-by-second report: thumbnail, colour palette and mood, motion energy, loudness, camera move, flashes, cuts and spoken words for every second
-   - an auto-built storyboard with one card per detected shot
-2. **Start from a template.** `Hero vs Villain`: a 17-shot brand ad with the same story formula as the reference.
+To run it with Docker instead:
 
-Edit any shot (camera, FX, grade, transition, shake, speaker and line, subtitle, SFX). Click a thumbnail to drop in your own image or AI video clip. Then use **Quick preview** (half resolution) or **Render full quality**.
+```bash
+docker build -t anime-studio .
+docker run -p 8000:8000 -e ELEVENLABS_API_KEY=... -v $PWD/workspace:/app/workspace anime-studio
+```
 
 ## Command line
 
 ```bash
-python -m studio.analyze ref.mp4 -o out/                       # report.html + analysis.json
-python -m studio.storyboard out/analysis.json ref.mp4 -o proj/  # storyboard.json + frames + prompts.md
-python -m studio.render proj/storyboard.json -o video.mp4       # add --preview for a fast draft
-python -m studio.render templates/hero_vs_villain_ad.json -o ad.mp4
+# Captions (+ dub) on an existing video, with your script
+python -m studio.caption_studio video.mp4 -o out.mp4 --script templates/scripts/bistro_pos_annaba_ar.txt \
+    --style pop --format 9:16_1080 --location "عنابة|ANNABA · ALGERIA" \
+    --cta "Bistro POS|قوة جديدة لأعمالك|اطلب عرضك الآن" --dub
+
+# Script -> storyboard -> video
+python -m studio.director templates/scripts/bistro_pos_annaba_ar.txt -o proj/storyboard.json --format 9:16
+python -m studio.render proj/storyboard.json -o ad.mp4            # add --preview for a fast draft
+
+# Reference analysis
+python -m studio.analyze ref.mp4 -o analysis/
 ```
 
-## Storyboard format
+## Caption styles
 
-```jsonc
-{
-  "width": 1280, "height": 720, "fps": 24,
-  "style": {"grade": "inferno", "subtitles": true, "bloom": true, "vignette": true, "grain": 0.0},
-  "cast": {"hero": {"voice_id": "IKne3meq5aSn9XLyUdCD", "look": "golden armored mecha"}},
-  "music": {"procedural": "epic", "bpm": 96},          // or {"file": "assets/track.mp3"}
-  "shots": [{
-    "duration": 2.0,                                   // or "auto" = fit the voice line
-    "image": "assets/hero.png",                        // or "video": "assets/clip.mp4", or neither = placeholder
-    "prompt": "golden mecha hero in a sunburst",       // exported to prompts.md for AI art
-    "camera": {"move": "push", "amount": 0.2, "ease": "snap"},
-    "shake": {"amount": 0.02, "decay": true},
-    "grade": "gold",
-    "fx": ["glow", "speedlines", {"type": "impact", "at": 0.1, "frames": 2}, {"type": "shockwave", "at": 0.05}],
-    "transition": "flash",
-    "line": {"who": "hero", "text": "この町は俺が守る！", "subtitle": "I will protect this city!", "at": 0.3},
-    "sfx": [{"type": "boom", "at": 0.0}],
-    "text": {"content": "YOUR BRAND", "style": "title", "at": 0.6},
-    "logo": {"image": "assets/logo.png", "at": 0.5},
-    "intensity": 0.9                                   // drives the music: drums and strings
-  }]
-}
-```
-
-| Option | Values |
+| Style | Look |
 |---|---|
-| camera.move | `static` `zoom_in` `zoom_out` `push` `pan_left` `pan_right` `tilt_up` `tilt_down` `crane_up` `dutch` |
-| camera.ease | `linear` `in` `out` `inout` `snap` |
-| grade | `none` `inferno` `gold` `dusk` `night` `dream` |
-| fx | `lightning` `speedlines` `embers` `aura` `glow` `shockwave` `impact` `flash` |
-| transition | `cut` `flash` `fade` `crossfade` |
-| sfx | `whoosh` `impact`/`punch` `boom` `thunder` `riser` `shimmer`/`power_up` `beam` `glass` |
-| text.style | `title` `logo` `tagline` `subtitle` |
+| `pop` | words appear one by one, dark rounded box grows with them, keywords highlighted |
+| `karaoke` | full line, the spoken word lights up and scales |
+| `impact` | big bold 1–3 word chunks with a heavy outline (TikTok/Reels) |
+| `classic` | cinema subtitle with outline and shadow |
+| `neon` | glowing text |
+| `boxed` | each word in its own coloured pill |
 
-## Getting real anime art
+Wrap words in `[brackets]` to highlight them. Each speaker gets a colour (villain red, hero gold). Arabic is shaped and ordered right to left, punctuation lands on the correct side, and mixed lines such as `قوة Bistro POS` keep the Latin words in order.
 
-The renderer animates whatever you give it. For results like the reference:
-
-1. Open `prompts.md` in the project. It has one prompt per shot, with the style prefix and character look included.
-2. Generate a still (or a 2–5 s clip) for each shot with an AI model such as Higgsfield, Kling, Seedance or Midjourney.
-3. Drop each result on its shot in the UI, or set `image` / `video` in the JSON.
-4. Render. The camera moves, FX, grading, voices, SFX, music and subtitles are added on top.
-
-Shots without art render as painted placeholders, so you can check timing and sound first.
-
-## Layout
+## Script format
 
 ```
-studio/analyze.py     second-by-second analysis (OpenCV, PySceneDetect, Whisper) + HTML report
-studio/storyboard.py  analysis → storyboard, prompts.md
-studio/render.py      storyboard → frames → ffmpeg
-studio/fx.py          camera, grading, lightning, speed lines, shockwave, impact frames, text
-studio/audio.py       ElevenLabs TTS, synthesized SFX, procedural score, ducking mix
-studio/server.py      FastAPI app + jobs;  studio/static/index.html  UI
-templates/            starter storyboards
-analysis/             breakdown of the reference ad
+المشهد 1 – غزو الأوراق
+«سأسيطر على مدينة عنابة بفوضى الأوراق!»
+المشهد 6 – الشكل النهائي للوحش
+* الوحش: «لن أسمح بانتهاء عصر الورق!»
+* البطل: «لقد انتهى زمن الفوضى الورقية!»
 ```
+
+French (`Scène 2 – …`, `Le héros : « … »`) and English (`Scene 3 - …`, `Hero: "…"`) work the same way.
+
+Lines without a speaker are assigned one from the scene's story beat: invasion → villain, restaurant nightmare → owner, product → hero, and so on.
+
+**Aligning your script to someone else's speech.** Your lines are matched to the transcribed speech segments by dynamic programming. A long line can span several segments, and a two-sentence line is split across the segments it covers.
+
+## Making the art
+
+Rendered shots without art use painted placeholders, so you can review timing, voices, captions and music first. For final quality:
+
+1. Open **AI art prompts** (`prompts.md`). There is one prompt per shot, with the anime style, the character look and the city landmarks (e.g. Annaba's Cours de la Révolution and Saint Augustine basilica).
+2. Generate stills or 2–5 s clips with any AI image or video model (Higgsfield, Kling, Seedance, Midjourney…).
+3. Click each shot's thumbnail to drop the result in, then render. Camera moves, FX, grading, voices, captions and music are added on top.
+
+## Architecture
+
+```
+studio/text.py           multilingual word sprites (raqm RTL shaping, font fallback, word-level bidi)
+studio/captions.py       caption styles, word timing, overlays (location, logo, lower third, title, CTA, progress), SRT/VTT
+studio/script.py         scene-script parser (ar/fr/en) + DP alignment of lines to speech
+studio/caption_studio.py transcription (faster-whisper), roles, auto-highlight, CLI
+studio/dub.py            AI dub: timed TTS per line, time-fit (atempo), ducking
+studio/pipeline.py       reframe (9:16, 4:5, 1:1, 16:9) + compositing + encode
+studio/director.py       story beats, locations, cast, brand kit → storyboard
+studio/render.py         storyboard → frames (camera, FX, grade) + voices/SFX/score → MP4
+studio/fx.py, audio.py   anime FX, synthesized SFX, procedural score, mixer, ElevenLabs TTS with timestamps
+studio/analyze.py        second-by-second analyzer + HTML report
+studio/server.py         FastAPI app;  studio/static/index.html  UI
+tests/                   pytest suite (offline)
+```
+
+Run the tests with `python -m pytest`.
