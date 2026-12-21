@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anime Studio</title>
+<meta name="claude:search" content="A video studio prompt editor: write a film or ad prompt, let Claude expand it into a timed scene brief with dialogue and subtitles, preview the scenes on a timeline, then send it to the studio to be rendered. Dark editing-suite look with a gold accent, a large script editor and a scene timeline. Similar to a screenplay editor or storyboard tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#0c0d11);--panel:light-dark(#ffffff,#15171e);--panel2:light-dark(#f7f5f0,#1b1e27);--line:light-dark(#e2ddd2,#272b37);--ink:light-dark(#16171b,#eceef4);--mute:light-dark(#6a6c74,#9196a6);--gold:#f2b51c;--gold-ink:#1b1403;--red:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,"Noto Sans Arabic","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+header{background:#0c0d11;color:#eceef4;padding:22px 20px 26px;border-bottom:4px solid var(--gold)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header .wrap{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
+h1{font:800 40px/1.05 Figtree,sans-serif;margin:0;letter-spacing:-.01em}
+h1 b{color:var(--gold)}
+header p{margin:6px 0 0;color:#a9aebd;max-width:640px}
+.tabs{display:flex;gap:6px;margin-inline-start:auto;flex-wrap:wrap}
+.tabs button{background:#1b1e27;color:#cfd3de;border:1px solid #30354a}
+.tabs button.on{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
+button{font:600 15px Figtree,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.primary{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
+button:disabled{opacity:.5;cursor:default}
+main.wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;padding-top:20px;padding-bottom:40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font:700 18px/1.2 Figtree,sans-serif;margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--mute);margin:0 0 4px}
+textarea,input,select{font:16px/1.6 Figtree,"Noto Sans Arabic","Noto Sans JP",sans-serif;width:100%;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{resize:vertical;unicode-bidi:plaintext}
+#prompt{min-height:430px}
+#idea{min-height:96px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row .sp{flex:1}
+.hint{font-size:13px;color:var(--mute)}
+.tl{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:4px 0 14px}
+.tl div{display:grid;place-items:center;font:700 12px Figtree;color:#1b1403;border-inline-end:1px solid #0004;overflow:hidden;white-space:nowrap}
+.scene{border-top:1px solid var(--line);padding:12px 0}
+.scene:first-of-type{border-top:0}
+.scene h3{font:700 15px Figtree;margin:0 0 4px;display:flex;gap:8px;flex-wrap:wrap}
+.scene h3 span{color:var(--mute);font-weight:600}
+.vis{font-size:14px;color:var(--mute);margin:0 0 8px}
+.line{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;margin:6px 0}
+.who{font:600 12px Figtree;color:var(--gold);padding-top:3px}
+.spoken{font-size:15px}
+.sub{font-size:15px;direction:rtl;text-align:right;color:var(--mute)}
+.warn{color:var(--red);font-size:13px}
+.req{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.req:first-child{border-top:0}
+.req b{flex:1;font-weight:600}
+.pill{font:700 12px Figtree;padding:3px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line)}
+.pill.done{background:#2fbf71;color:#05180d;border-color:#2fbf71}
+.pill.working{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
+video{width:100%;border-radius:10px;background:#000;margin-top:8px}
+.status{min-height:22px;font-size:14px;color:var(--mute);margin-top:8px}
+@media(max-width:900px){main.wrap{grid-template-columns:1fr}#prompt{min-height:320px}h1{font-size:32px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1>Anime <b>Studio</b></h1>
+  <p>Write your video prompt. Claude can turn a short idea into a full timed brief; the studio renders it with voices, subtitles, music and your brand.</p></div>
+  <div class="tabs" role="tablist" id="tabs">
+    <button class="on" data-mode="film" role="tab">Live-action film</button>
+    <button data-mode="anime" role="tab">Anime ad</button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <section>
+    <div class="card">
+      <h2>1. Your idea <span class="hint">(optional)</span></h2>
+      <label for="idea">Describe the video in a few sentences, in any language</label>
+      <textarea id="idea" dir="auto" placeholder="A shy customer in Annaba finds the perfect dress thanks to Bistro POS stock tracking. Emotional, rainy night, 45 seconds."></textarea>
+      <div class="opts">
+        <div><label for="dur">Length (seconds)</label><input id="dur" type="number" min="15" max="120" value="55"></div>
+        <div><label for="spoken">Spoken language</label><select id="spoken"><option>Japanese</option><option>Arabic</option><option>French</option><option>English</option><option>Darija</option></select></div>
+        <div><label for="subs">Subtitles</label><select id="subs"><option>Arabic</option><option>French</option><option>English</option><option>None</option></select></div>
+        <div><label for="city">City</label><select id="city"><option>Annaba</option><option>Alger</option><option>Oran</option><option>Constantine</option><option>Sétif</option><option>Tlemcen</option></select></div>
+        <div><label for="brand">Brand</label><input id="brand" value="Bistro POS"></div>
+        <div><label for="fmt">Format</label><select id="fmt"><option value="16:9">16:9 · YouTube</option><option value="9:16">9:16 · TikTok / Reels</option><option value="1:1">1:1 · Square</option></select></div>
+      </div>
+      <div class="row"><button class="primary" id="write">Write the full brief with Claude</button><span class="status" id="wstatus"></span></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="row"><h2 style="margin:0">2. Prompt / brief</h2><span class="sp"></span>
+        <button id="example">Load example</button><button id="copy">Copy</button></div>
+      <p class="hint">Format: <code>SCENE 1 – TITLE (00:00–00:07)</code>, <code>VISUAL:</code>, <code>CUSTOMER IN JAPANESE: 「…」</code>, <code>ARABIC SUBTITLE: «…»</code>, <code>JAPANESE VOICE-OVER:</code>, <code>ON-SCREEN ARABIC TEXT:</code>. For an anime ad: <code>المشهد 1 – العنوان</code> then <code>«…»</code> lines.</p>
+      <textarea id="prompt" dir="auto" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:12px"><button class="primary" id="send">Send to studio</button><span class="status" id="sstatus"></span></div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card">
+      <h2>Scene timeline</h2>
+      <div class="tl" id="tl"></div>
+      <div id="scenes"><p class="hint">Scenes appear here as you write.</p></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Studio queue</h2>
+      <div id="queue"><p class="hint">Sent prompts and finished videos appear here.</p></div>
+    </div>
+  </aside>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let mode = "film";
+
+const EXAMPLE = `TITLE: BISTRO POS – THE LAST PIECE
+DURATION: 55 SECONDS
+FORMAT: Japanese live-action cinematic short film, photorealistic, premium movie cinematography.
+LANGUAGE: All dialogue and voice-over in Japanese. Arabic subtitles only.
+SCENE 1 – THE HOOK (00:00–00:07)
+VISUAL: Night. Heavy rain falls over a beautiful clothing boutique in Annaba. A young woman notices an elegant cream-coloured dress through the window. She enters and gently points at the dress.
+CUSTOMER IN JAPANESE: 「このドレスが必要なんです。明日の大切な日に着たいんです。」
+ARABIC SUBTITLE: «أحتاج هذا الفستان... أريد ارتداءه في مناسبة مهمة غداً.»
+SCENE 2 – THE PROBLEM (00:07–00:15)
+VISUAL: The owner checks his handwritten inventory notebook. He searches the shelves. Nothing. Empty hanger. The music becomes tense.
+OWNER IN JAPANESE: 「在庫にはあるはずなのに...どこにもない。」
+ARABIC SUBTITLE: «من المفترض أنه موجود في المخزون... لكنني لا أجده في أي مكان.»
+SCENE 3 – THE SOLUTION (00:15–00:30)
+VISUAL: He opens his laptop and launches Bistro POS. The system shows the requested size is still available. He finds it in the back storage room and returns with a smile.
+OWNER IN JAPANESE: 「ありました。お探しのサイズです。」
+ARABIC SUBTITLE: «وجدته! هذا هو المقاس الذي تبحثين عنه.»
+SCENE 4 – FINAL BRAND REVEAL (00:30–00:36)
+VISUAL: Exterior of the boutique at night. Rain has stopped. Fade into the Bistro POS logo.
+JAPANESE VOICE-OVER: 「Bistro POS。あなたのお店の、次の物語へ。」
+ARABIC SUBTITLE: «Bistro POS... نحو قصة نجاح جديدة لتجارتك.»`;
+const EXAMPLE_ANIME = `المشهد 1 – غزو الأوراق
+«سأسيطر على مدينة عنابة بفوضى الأوراق!»
+المشهد 2 – كابوس المطعم
+«الطلبات كثيرة! لم أعد أستطيع تنظيم الحسابات!»
+المشهد 3 – ولادة البطل
+«سأحمي أعمال هذه المدينة!»
+المشهد 4 – قوة Bistro POS
+«الطلبات، المطبخ، الدفع ومراقبة المبيعات... كل شيء في نظام واحد!»
+المشهد 5 – الضربة القاضية
+* البطل: «هذه نهايتك!»`;
+
+// ---------- parser (mirrors the studio's brief parser for the preview)
+const SCENE_RE = /^\s*(?:SCENE|Scene|Scène|المشهد|مشهد)\s*([0-9٠-٩]+)\s*[-–—:]*\s*(.*?)\s*(?:\(\s*(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})\s*\))?\s*$/;
+const QUOTE_RE = /「(.+?)」|«(.+?)»|“(.+?)”|"(.+?)"/g;
+const quoted = s => { const m = [...s.matchAll(QUOTE_RE)]; return m.length ? m.map(x => x.slice(1).find(Boolean)).join(" ") : s.trim(); };
+function parse(text) {
+  const meta = {}, scenes = [];
+  let last = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || /^END\.?$/i.test(line)) continue;
+    const m = line.match(SCENE_RE);
+    if (m) {
+      scenes.push({ n: m[1], title: m[2], start: m[3] ? +m[3] * 60 + +m[4] : null, end: m[5] ? +m[5] * 60 + +m[6] : null, visual: "", lines: [], onscreen: [] });
+      last = null; continue;
+    }
+    const f = line.replace(/^[*\-•]\s*/, "").match(/^([^:：«「"]{1,60}?)\s*[:：]\s*(.*)$/);
+    if (!scenes.length) { if (f) meta[f[1].toLowerCase()] = f[2]; continue; }
+    const sc = scenes[scenes.length - 1];
+    const key = f ? f[1].toUpperCase() : "";
+    if (f && key.startsWith("VISUAL")) sc.visual += (sc.visual ? " " : "") + f[2];
+    else if (f && key.includes("SUBTITLE")) { if (last && !last.sub) last.sub = quoted(f[2]); }
+    else if (f && key.includes("ON-SCREEN")) sc.onscreen.push(quoted(f[2]));
+    else if (f && /VOICE.?OVER|NARRATOR/.test(key)) { last = { who: "Voice-over", text: quoted(f[2]) }; sc.lines.push(last); }
+    else if (f && (/ IN /.test(" " + key + " ") || QUOTE_RE.test(f[2]))) { QUOTE_RE.lastIndex = 0; last = { who: f[1].split(/\s+IN\s+/i)[0], text: quoted(f[2]) }; sc.lines.push(last); }
+    else if (/[«「"“]/.test(line)) { last = { who: "", text: quoted(line) }; sc.lines.push(last); }
+    QUOTE_RE.lastIndex = 0;
+  }
+  return { meta, scenes };
+}
+const COLORS = ["#f2b51c", "#e5484d", "#5aa9ff", "#2fbf71", "#c38cff", "#ff8a4c", "#4fd1c5", "#f78fb3"];
+const fmtT = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+function preview() {
+  const { meta, scenes } = parse($("prompt").value);
+  if (!scenes.length) { $("tl").innerHTML = ""; $("scenes").innerHTML = '<p class="hint">Scenes appear here as you write.</p>'; return; }
+  const timed = scenes.every(s => s.start != null && s.end != null);
+  $("tl").innerHTML = scenes.map((s, i) => `<div style="flex:${timed ? Math.max(1, s.end - s.start) : 1};background:${COLORS[i % 8]}" title="${esc(s.title)}">${esc(s.n)}</div>`).join("");
+  const total = timed ? scenes[scenes.length - 1].end : null;
+  const want = parseInt(meta.duration);
+  $("scenes").innerHTML = (total ? `<p class="hint">Total ${fmtT(total)}${want && want !== total ? ` · brief says ${want}s` : ""} · ${scenes.reduce((a, s) => a + s.lines.length, 0)} spoken lines</p>` : "") +
+    scenes.map((s, i) => `<div class="scene"><h3><span style="color:${COLORS[i % 8]}">■</span>${esc(s.n)} · <bdi>${esc(s.title)}</bdi>${timed ? `<span>${fmtT(s.start)}–${fmtT(s.end)}</span>` : ""}</h3>
+      ${s.visual ? `<p class="vis">${esc(s.visual)}</p>` : ""}
+      ${s.lines.map(l => `<div class="line"><div class="who">${esc(l.who || "line")}</div><div><div class="spoken" dir="auto">${esc(l.text)}</div>${l.sub ? `<div class="sub">${esc(l.sub)}</div>` : (mode === "film" ? `<div class="warn">no subtitle</div>` : "")}</div></div>`).join("")}
+      ${s.onscreen.map(t => `<div class="line"><div class="who">On screen</div><div class="sub">${esc(t)}</div></div>`).join("")}</div>`).join("");
+}
+$("prompt").addEventListener("input", preview);
+
+for (const b of document.querySelectorAll("#tabs button")) b.addEventListener("click", () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  preview();
+});
+$("example").addEventListener("click", () => { $("prompt").value = mode === "film" ? EXAMPLE : EXAMPLE_ANIME; preview(); });
+$("copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("prompt").value); $("sstatus").textContent = "Copied."; } catch { $("sstatus").textContent = "Select the text and copy it manually."; } });
+
+// ---------- Claude: idea -> brief
+let sample = null;
+claude?.use?.("sample").then(s => { sample = s; if (!s) { $("write").disabled = true; $("wstatus").textContent = "Writing with Claude isn't available in this view."; } });
+$("write").addEventListener("click", async () => {
+  if (!sample) return;
+  const idea = $("idea").value.trim();
+  if (!idea) { $("wstatus").textContent = "Describe your idea first."; return; }
+  const o = { dur: $("dur").value, spoken: $("spoken").value, subs: $("subs").value, city: $("city").value, brand: $("brand").value, fmt: $("fmt").value };
+  const film = mode === "film";
+  const instr = film
+    ? `You are a commercial film director. Write a production brief for a ${o.dur}-second live-action cinematic short film for the brand "${o.brand}", set in ${o.city}, Algeria. Format ${o.fmt}.
+Output ONLY the brief, in this exact plain-text format (no markdown):
+TITLE: ...
+DURATION: ${o.dur} SECONDS
+FORMAT: ...
+LANGUAGE: All dialogue and voice-over in ${o.spoken}. ${o.subs === "None" ? "No subtitles." : o.subs + " subtitles only."}
+CONTINUITY: ...
+SCENE 1 – TITLE (00:00–00:07)
+VISUAL: 3-5 short filmable sentences.
+<ROLE> IN ${o.spoken.toUpperCase()}: 「line」 (use 「」 for Japanese, «» otherwise)
+${o.subs === "None" ? "" : o.subs.toUpperCase() + " SUBTITLE: «translation»\n"}${o.spoken.toUpperCase()} VOICE-OVER: 「line」
+${o.subs === "None" ? "" : o.subs.toUpperCase() + " SUBTITLE: «translation»\n"}ON-SCREEN ${o.subs.toUpperCase()} TEXT: «text» (optional, last scene)
+Rules: 5-8 scenes with contiguous times that end exactly at ${o.dur}s; every spoken line under 5 seconds when spoken; roles like CUSTOMER, OWNER, WOMAN, MAN; a problem, a turning point where ${o.brand} helps (describe only generic, believable software actions), an emotional payoff, and a final brand reveal. Never invent statistics, awards or customer testimonials. End with END.`
+    : `Write a short Arabic anime ad script for "${o.brand}" set in ${o.city}, Algeria, about ${o.dur} seconds. Output ONLY lines in this format:
+المشهد 1 – عنوان قصير
+«جملة قصيرة»
+Use 5-8 scenes, one or two short lines each, a villain (chaos), a hero, the product's power, and a final blow. For two speakers in one scene write "* الوحش: «...»" and "* البطل: «...»".`;
+  $("write").disabled = true;
+  $("wstatus").textContent = "Writing…";
+  try {
+    const r = await sample(`${instr}\n\nThe idea:\n${idea}`, { modelTier: "complex", onText: ({ text }) => { $("prompt").value = text; preview(); } });
+    $("prompt").value = r.text.trim(); preview();
+    $("wstatus").textContent = r.truncated ? "Done (the answer was cut short; check the end)." : "Done. Edit anything, then send it to the studio.";
+  } catch (e) {
+    $("wstatus").textContent = e?.code === "rate_limited" ? "Too many requests; try again in a minute." : e?.code === "not_granted" ? "Permission to ask Claude was not granted." : "Claude couldn't write it this time.";
+  } finally { $("write").disabled = false; }
+});
+
+// ---------- studio queue (db)
+let db = null;
+const renderQueue = docs => {
+  if (!docs.length) { $("queue").innerHTML = '<p class="hint">Sent prompts and finished videos appear here.</p>'; return; }
+  $("queue").innerHTML = docs.map(d => {
+    const v = d.data();
+    const st = v.status || "queued";
+    const vid = typeof v.video === "string" && v.video.startsWith("/_blob/") ? v.video : null;
+    return `<div class="req"><b dir="auto">${esc(v.title || "Untitled")}</b><span class="pill ${st === "done" ? "done" : st === "working" ? "working" : ""}">${esc(st)}</span>
+      <span class="hint" style="width:100%">${esc(new Date(v.created || 0).toLocaleString())}${v.note ? " · " + esc(v.note) : ""}</span>
+      ${vid ? `<video controls preload="metadata" src="${esc(vid)}"></video>` : ""}</div>`;
+  }).join("");
+};
+claude?.use?.("db").then(d => {
+  db = d;
+  if (!d) { $("send").disabled = true; $("sstatus").textContent = "Sign in to send prompts to the studio. You can still copy the prompt."; return; }
+  const timer = setTimeout(() => { if (!$("queue").dataset.loaded) $("queue").innerHTML = '<p class="hint">The queue is taking long to load.</p>'; }, 10000);
+  d.collection("requests").orderBy("created", "desc").limit(20).onSnapshot(s => { clearTimeout(timer); $("queue").dataset.loaded = 1; renderQueue(s.docs); },
+    () => { clearTimeout(timer); $("queue").innerHTML = '<p class="hint">The queue could not load.</p>'; });
+});
+$("send").addEventListener("click", async () => {
+  const text = $("prompt").value.trim();
+  if (!text) { $("sstatus").textContent = "Write or generate a prompt first."; return; }
+  if (!db) return;
+  const { meta, scenes } = parse(text);
+  const id = "r" + Date.now();
+  $("send").disabled = true;
+  try {
+    await db.doc("requests/" + id).set({ title: meta.title || (scenes[0] ? scenes[0].title : "Prompt"), text, mode, format: $("fmt").value, brand: $("brand").value, city: $("city").value, status: "queued", created: Date.now() });
+    $("sstatus").textContent = "Sent. Tell Claude in the chat to render it; the video will appear in the queue.";
+  } catch (e) { $("sstatus").textContent = "Couldn't send: " + (e?.message || "error"); }
+  finally { $("send").disabled = false; }
+});
+
+preview();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
