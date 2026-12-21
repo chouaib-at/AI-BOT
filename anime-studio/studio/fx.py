@@ -87,6 +87,9 @@ GRADES = {
     "dusk":   (0.95, 0.90, 1.12, 0.03, 1.05, 1.10),
     "night":  (1.20, 0.95, 0.80, 0.00, 1.10, 0.95),
     "dream":  (1.05, 1.05, 1.05, 0.06, 0.95, 1.15),
+    "night_rain": (1.18, 1.02, 0.86, 0.00, 1.08, 0.85),   # cool teal night
+    "warm":   (0.82, 0.98, 1.16, 0.03, 1.04, 1.08),       # golden boutique light
+    "cinema": (1.04, 0.98, 1.02, 0.01, 1.10, 0.95),       # gentle teal-orange film look
 }
 
 
@@ -369,4 +372,92 @@ def placeholder_art(W: int, H: int, grade_name: str, label: str, seed: int) -> n
     if label:
         txt = render_text_rgba("[placeholder] " + label[:150], W2, H2, "label", "#ffffff")
         img = overlay_rgba(img, txt, 0.6)
+    return img
+
+
+# --------------------------------------------------------------------------- cinematic (live-action) tools
+
+
+@lru_cache(maxsize=4)
+def _rain_field(W: int, H: int, seed: int, n: int):
+    rng = np.random.default_rng(seed)
+    return (rng.uniform(-0.1 * W, 1.1 * W, n), rng.uniform(0, H, n), rng.uniform(0.6, 1.0, n),
+            rng.uniform(0.02, 0.05, n) * H, rng.uniform(0.15, 0.45, n))
+
+
+def rain(img, i: int, fps: float, strength: float = 1.0, seed: int = 3) -> np.ndarray:
+    """Falling rain streaks (two depth layers) with a faint cool haze."""
+    H, W = img.shape[:2]
+    n = int(420 * strength * W / 1280)
+    xs, ys, sp, ln, al = _rain_field(W, H, seed, max(40, n))
+    t = i / fps
+    layer = np.zeros((H, W), np.float32)
+    dx = 0.18
+    for k in range(len(xs)):
+        y = (ys[k] + sp[k] * H * 2.2 * t) % (H + ln[k]) - ln[k]
+        x = xs[k] + dx * (y - ys[k]) * 0.2
+        cv2.line(layer, (int(x), int(y)), (int(x + dx * ln[k]), int(y + ln[k])), float(al[k]), 1, cv2.LINE_AA)
+    layer = cv2.GaussianBlur(layer, (3, 3), 0)
+    haze = np.array([0.06, 0.05, 0.04], np.float32) * strength
+    return np.clip(img * (1 - 0.06 * strength) + haze + layer[..., None] * np.array([0.85, 0.85, 0.8], np.float32), 0, 1)
+
+
+def light_leak(img, i: int, fps: float, color="#ffb35c", strength: float = 0.35) -> np.ndarray:
+    H, W = img.shape[:2]
+    t = i / fps
+    cx = W * (0.15 + 0.7 * (0.5 + 0.5 * math.sin(t * 0.35)))
+    cy = H * (0.2 + 0.2 * math.sin(t * 0.23))
+    small = np.zeros((H // 8, W // 8), np.float32)
+    cv2.circle(small, (int(cx / 8), int(cy / 8)), int(W / 8 * 0.35), 1.0, -1)
+    small = cv2.GaussianBlur(small, (0, 0), W / 8 * 0.18)
+    leak = cv2.resize(small, (W, H))[..., None] * np.array(_hex_to_bgr(color), np.float32)
+    return np.clip(img + leak * strength, 0, 1)
+
+
+def letterbox(img, ratio: float = 2.39) -> np.ndarray:
+    H, W = img.shape[:2]
+    target_h = int(W / ratio)
+    if target_h >= H:
+        return img
+    bar = (H - target_h) // 2
+    img[:bar] = 0
+    img[H - bar:] = 0
+    return img
+
+
+def cinema_placeholder(W: int, H: int, grade_name: str, header: str, desc: str, seed: int,
+                       flag: str | None = None, accent: str = "#ffc633") -> np.ndarray:
+    """Storyboard frame for a live-action shot: lit gradient, bokeh, shot description."""
+    from . import text as tx
+
+    rng = np.random.default_rng(seed)
+    pal = {"night_rain": ("#05080d", "#0f2230", "#3d6e86"), "warm": ("#140b05", "#4a2a12", "#e3a35c"),
+           "cinema": ("#0a0b0e", "#23262e", "#7d8796")}.get(grade_name, ("#0a0b0e", "#23262e", "#7d8796"))
+    c0, c1, c2 = (np.array(_hex_to_bgr(c), np.float32) for c in pal)
+    W2, H2 = int(W * 1.2), int(H * 1.2)
+    yy, xx = np.mgrid[0:H2, 0:W2].astype(np.float32)
+    d = np.sqrt(((xx - W2 * 0.5) / W2) ** 2 + ((yy - H2 * 0.45) / H2) ** 2)
+    t = np.clip(1 - d * 1.6, 0, 1)[..., None]
+    img = c0 + (c1 - c0) * t
+    bok = np.zeros((H2, W2), np.float32)
+    for _ in range(26):
+        r = int(rng.uniform(0.015, 0.06) * W2)
+        cv2.circle(bok, (int(rng.uniform(0, W2)), int(rng.uniform(0, H2 * 0.85))), r, float(rng.uniform(0.25, 0.8)), -1, cv2.LINE_AA)
+    bok = cv2.GaussianBlur(bok, (0, 0), W2 / 220)
+    img = np.clip(img + bok[..., None] * c2 * 0.55, 0, 1).astype(np.float32)
+    x0 = int(W2 * 0.1)
+    hdr = tx.layout_text(header, int(H * 0.03), W2, tx.hex_rgb(accent))
+    for s in hdr.sprites:
+        tx.blit(img, s.rgba, x0 + s.x, int(H2 * 0.27) + s.line * hdr.line_height)
+    body = tx.layout_text(desc, int(H * 0.052), int(W2 * 0.68), (235, 236, 240), display=True, max_lines=4)
+    y = int(H2 * 0.27) + hdr.height + int(H * 0.012)
+    for s in body.sprites:
+        tx.blit(img, s.rgba, x0 + s.x, y + s.line * body.line_height, 0.95)
+    if flag:
+        fl = tx.layout_text(flag, int(H * 0.026), int(W2 * 0.8), (20, 16, 8))
+        fy = y + body.height + int(H * 0.025)
+        tx.rounded_rect(img, x0 - 10, fy, x0 + fl.width + 14, fy + fl.line_height, fl.line_height // 3,
+                        _hex_to_bgr(accent), 0.95)
+        for s in fl.sprites:
+            tx.blit(img, s.rgba, x0 + 2 + s.x, fy + (fl.line_height - s.height) // 2)
     return img

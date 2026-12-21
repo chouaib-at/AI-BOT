@@ -367,6 +367,15 @@ def generate_new(body: dict = Body(...)):
     if not text:
         raise HTTPException(400, "script is empty")
     b = {**brand(), **(body.get("brand") or {})}
+    from . import brief as bfm, cinema
+    if bfm.is_brief(text):
+        sb = cinema.build(text, b, body.get("format", "16:9"), body.get("captions", "pop"),
+                          voice_model=body.get("voice_model", "eleven_multilingual_v2"))
+        p = new_project("generate", body.get("name") or sb.get("title") or "Film")
+        p.update(script=text, storyboard=sb, thumb=None)
+        save(p)
+        put_project(p["id"], {"storyboard": sb})
+        return load(p["id"])
     sb = director.direct(text, b, body.get("format", "16:9"), body.get("visual", "anime"),
                          body.get("captions", "pop"), body.get("voice_model", "eleven_multilingual_v2"),
                          inserts=body.get("inserts", True))

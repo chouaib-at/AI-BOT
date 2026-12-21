@@ -129,6 +129,30 @@ def plan(sb: dict, base: Path, with_audio: bool = True, log=print):
             else:
                 ov.update(size=0.11, y=0.45)
             overlays.append(ov)
+    # absolute-timeline dialogue (production briefs): spoken text + separate subtitle
+    tl_voices = []
+    prev_end = 0.0
+    for ln in sorted(sb.get("timeline") or [], key=lambda x: x["at"]):
+        c = cast.get(ln.get("who", "narrator"), {})
+        vid = c.get("voice_id") or audio.DEFAULT_VOICES.get(ln.get("who"), audio.DEFAULT_VOICES["narrator"])
+        clip, words = (None, None)
+        if with_audio:
+            log(f"voice: {ln.get('who')}: {ln['text']}")
+            clip, words = audio.tts_timed(tx.strip_markup(ln["text"]), vid, model=c.get("model", voice_model),
+                                          style=c.get("style", 0.4), stability=c.get("stability", 0.5))
+        dur = len(clip) / audio.SR if clip is not None else max(1.2, len(ln["text"]) * 0.11)
+        at = max(float(ln["at"]), prev_end + 0.3)
+        prev_end = at + dur
+        tl_voices.append((at, clip, ln.get("gain", 1.0)))
+        cue = {"start": at, "end": at + dur + 0.45, "text": ln.get("subtitle") or ln["text"], "highlight": ln.get("highlight")}
+        if words and (ln.get("subtitle") in (None, ln["text"])):
+            cue["words"] = [{"start": at + w["start"], "end": at + w["end"]} for w in words]
+        else:
+            cue["speed"] = 1.6  # reveal translated subtitle across the spoken line
+        cues.append(cue)
+    cues.sort(key=lambda c: c["start"])
+    for a, b in zip(cues, cues[1:]):
+        a["end"] = min(a["end"], b["start"] - 0.05)
     if not with_audio:
         return shots, total, None, cues, overlays
 
@@ -144,8 +168,23 @@ def plan(sb: dict, base: Path, with_audio: bool = True, log=print):
                         s["_start"] + e.get("at", 0.0), e.get("gain", 1.0))
             except ValueError as err:
                 log(f"sfx skipped: {err}")
+    for at, clip, gain in tl_voices:
+        if clip is not None:
+            mix.add("voice", clip, at, gain)
+    for k, e in enumerate(sb.get("sfx_events") or []):
+        try:
+            mix.add("sfx", audio.sfx(e["type"], e.get("dur"), seed=900 + k), e["at"], e.get("gain", 1.0))
+        except ValueError as err:
+            log(f"sfx skipped: {err}")
+    for k, e in enumerate(sb.get("ambience") or []):
+        mix.add("sfx", audio.sfx(e["type"], max(0.5, e["end"] - e["start"]), seed=700 + k), e["start"], e.get("gain", 0.5))
     music = sb.get("music") or {}
-    if music.get("file"):
+    if music.get("procedural") == "emotional":
+        log("composing emotional score")
+        secs = music.get("sections") or [(0, total, "warm")]
+        mix.add("music", audio.score_emotional(total, [tuple(x) for x in secs], bpm=music.get("bpm", 72)), 0,
+                music.get("gain", 0.9))
+    elif music.get("file"):
         m = audio.load_music(str(base / music["file"]))
         mix.add("music", m, music.get("offset", 0.0), music.get("gain", 1.0))
     elif music.get("procedural", "epic") != "none":
@@ -191,6 +230,8 @@ def render(sb: dict, out_path: str, base: Path | None = None, preview: bool = Fa
     def emit(frame):
         t_glob = counter[0] / fps
         frame = np.clip(frame, 0, 1).astype(np.float32)
+        if style.get("letterbox"):
+            frame = fx.letterbox(frame, float(style["letterbox"]))
         ovl.draw(frame, t_glob)
         caps.draw(frame, t_glob)
         proc.stdin.write((np.clip(frame, 0, 1) * 255).astype(np.uint8).tobytes())
@@ -224,12 +265,18 @@ def _render_shot(s: dict, emit, W, H, fps, base: Path, style: dict, prev_last, p
 
     video = None
     canvas = None
+
     placeholder = not s.get("video") and not s.get("image")
-    if s.get("video"):
+    if placeholder and s.get("placeholder") == "black":
+        canvas = np.zeros((H, W, 3), np.float32)
+    elif placeholder and s.get("placeholder") == "cinema":
+        canvas = fx.cinema_placeholder(W, H, grade_name, s.get("label", ""), s.get("desc", s.get("prompt", "")), seed,
+                                       s.get("flag"), (sb_accent(style)))
+    elif s.get("video"):
         video = VideoSource(base / s["video"], fps, float(s.get("video_start", 0)), float(s.get("video_speed", 1)))
     elif s.get("image"):
         canvas = _load_image(base / s["image"])
-    else:
+    elif canvas is None:
         canvas = fx.placeholder_art(W, H, grade_name, s.get("prompt", "") if s.get("show_prompt", True) else "", seed)
     if canvas is not None and preview:
         sc = max(W / canvas.shape[1], H / canvas.shape[0]) * 1.35
@@ -264,6 +311,10 @@ def _render_shot(s: dict, emit, W, H, fps, base: Path, style: dict, prev_last, p
                 frame = fx.lightning(frame, seed, i, fps, f.get("color", "#ff2a3a"), f.get("rate", 1.6))
             elif t == "speedlines":
                 frame = fx.speedlines(frame, seed, i, f.get("strength", 0.5), tuple(f.get("center", (0.5, 0.5))))
+            elif t == "rain":
+                frame = fx.rain(frame, i + int(s["_start"] * fps), fps, f.get("strength", 1.0))
+            elif t == "light_leak":
+                frame = fx.light_leak(frame, i + int(s["_start"] * fps), fps, f.get("color", "#ffb35c"), f.get("strength", 0.3))
             elif t == "embers":
                 frame = fx.embers(frame, seed, i, fps, f.get("color", "#ff7a2a"), f.get("count", 70))
             elif t == "aura":
@@ -308,6 +359,10 @@ def _render_shot(s: dict, emit, W, H, fps, base: Path, style: dict, prev_last, p
         emit(frame)
         last = frame
     return last
+
+
+def sb_accent(style: dict) -> str:
+    return (style.get("caption_overrides") or {}).get("highlight", "#ffc633")
 
 
 def EASE_FN(name):

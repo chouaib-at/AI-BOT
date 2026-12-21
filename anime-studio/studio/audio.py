@@ -219,6 +219,47 @@ def sfx(kind: str, dur: float | None = None, seed: int = 0) -> np.ndarray:
         x = sum(np.sin(2 * np.pi * rng.uniform(2500, 7000) * t) * np.exp(-t * rng.uniform(4, 12)) for _ in range(14))
         x += _bandpass(rng.standard_normal(n).astype(np.float32), 3000, 12000) * np.exp(-t * 20)
         return _stereo(_norm(x) * 0.7, 1)
+    if kind == "rain":
+        n = int((dur or 6.0) * SR)
+        hiss = _bandpass(rng.standard_normal(n).astype(np.float32), 400, 9000)
+        drops = _bandpass(rng.standard_normal(n).astype(np.float32) * (rng.random(n) > 0.997), 1500, 6000) * 3
+        body = _bandpass(rng.standard_normal(n).astype(np.float32), 80, 600) * 0.5
+        x = _norm(hiss) * 0.5 + _norm(drops) * 0.3 + _norm(body) * 0.35
+        fade = min(n // 2, int(0.8 * SR))
+        x[:fade] *= np.linspace(0, 1, fade)
+        x[-fade:] *= np.linspace(1, 0, fade)
+        l, r = x, np.roll(_bandpass(rng.standard_normal(n).astype(np.float32), 400, 9000), 300) * 0.5 + x * 0.5
+        return np.stack([l, _norm(r) * np.abs(x).max()], axis=1).astype(np.float32) * 0.8
+    if kind in ("chime", "door_bell", "doorbell"):
+        n = int((dur or 2.2) * SR)
+        t = np.arange(n) / SR
+        x = np.zeros(n, np.float32)
+        for k, f in enumerate((1318.5, 1568.0, 2093.0)):
+            a = int(k * 0.09 * SR)
+            tt = t[: n - a]
+            x[a:] += (np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(2 * np.pi * f * 2.76 * tt)) * np.exp(-tt * 2.2)
+        return _stereo(_norm(x) * 0.5, 1)
+    if kind in ("notification", "ping", "message"):
+        n = int((dur or 0.9) * SR)
+        t = np.arange(n) / SR
+        x = np.sin(2 * np.pi * 1760 * t) * np.exp(-t * 9)
+        b = int(0.11 * SR)
+        x[b:] += np.sin(2 * np.pi * 2349 * t[: n - b]) * np.exp(-t[: n - b] * 7)
+        return _stereo(_norm(x) * 0.45, 0.3)
+    if kind in ("typing", "keyboard"):
+        n = int((dur or 1.5) * SR)
+        x = np.zeros(n, np.float32)
+        pos = 0
+        while pos < n - 2000:
+            click = _bandpass(rng.standard_normal(900).astype(np.float32), 2000, 8000) * np.exp(-np.arange(900) / 90)
+            x[pos:pos + 900] += click * rng.uniform(0.5, 1)
+            pos += int(rng.uniform(0.07, 0.16) * SR)
+        return _stereo(_norm(x) * 0.35, 0.3)
+    if kind in ("swell", "reverse"):
+        n = int((dur or 2.0) * SR)
+        t = np.arange(n) / SR
+        x = sum(np.sin(2 * np.pi * f * t) for f in (220, 277.2, 329.6, 440)) * (t / t[-1]) ** 3
+        return _stereo(_norm(x) * 0.5, 1)
     raise ValueError(f"unknown sfx '{kind}'")
 
 
@@ -286,6 +327,90 @@ def score(duration: float, intensity: list[tuple[float, float, float]], bpm: flo
     strings = _bandpass(strings, 200, 5000)
     mix = drone * (0.35 + 0.4 * level) + drums * 0.9 + strings
     return _stereo(_norm(mix, 0.8), 1)
+
+
+# --------------------------------------------------------------------------- emotional score (live-action)
+
+MOODS = {  # chord roots (semitones from A) + minor/major, piano density, pad, pulse
+    "mystery": {"chords": [(0, "m"), (8, "M"), (3, "M"), (10, "M")], "density": 0.5, "pad": 0.6, "pulse": 0.0},
+    "tense":   {"chords": [(0, "m"), (1, "M"), (0, "m"), (11, "dim")], "density": 0.35, "pad": 0.8, "pulse": 0.7},
+    "hope":    {"chords": [(3, "M"), (10, "M"), (0, "m"), (8, "M")], "density": 0.8, "pad": 0.5, "pulse": 0.0},
+    "uplift":  {"chords": [(3, "M"), (10, "M"), (5, "m"), (8, "M")], "density": 1.0, "pad": 0.7, "pulse": 0.4},
+    "warm":    {"chords": [(8, "M"), (3, "M"), (10, "M"), (3, "M")], "density": 0.7, "pad": 0.8, "pulse": 0.0},
+    "resolve": {"chords": [(8, "M"), (10, "M"), (3, "M"), (3, "M")], "density": 0.45, "pad": 0.9, "pulse": 0.0},
+}
+_TRIADS = {"M": (0, 4, 7), "m": (0, 3, 7), "dim": (0, 3, 6)}
+
+
+def _piano(freq: float, dur: float, vel: float) -> np.ndarray:
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    x = (np.sin(2 * np.pi * freq * t) + 0.42 * np.sin(2 * np.pi * 2 * freq * t) * np.exp(-t * 2.5)
+         + 0.18 * np.sin(2 * np.pi * 3 * freq * t) * np.exp(-t * 4) + 0.06 * np.sin(2 * np.pi * 4.01 * freq * t) * np.exp(-t * 6))
+    env = np.exp(-t * (1.6 + freq / 900)) * np.minimum(1, t / 0.004)
+    return (x * env * vel).astype(np.float32)
+
+
+def score_emotional(duration: float, sections: list[tuple[float, float, str]], bpm: float = 72, seed: int = 2) -> np.ndarray:
+    """Cinematic piano + pad score; sections = (start, end, mood)."""
+    n = int(duration * SR) + SR
+    out = np.zeros(n, np.float32)
+    pad = np.zeros(n, np.float32)
+    rng = np.random.default_rng(seed)
+    base = 220.0  # A3
+    beat = 60 / bpm
+    bar = beat * 4
+    for (a, b, mood) in sections:
+        m = MOODS.get(mood, MOODS["warm"])
+        t = a
+        ci = 0
+        while t < b - 0.05:
+            root, q = m["chords"][ci % len(m["chords"])]
+            chord = [base * 2 ** ((root + iv) / 12) for iv in _TRIADS[q]]
+            seg_end = min(b, t + bar)
+            # pad (soft detuned strings)
+            s0, s1 = int(t * SR), int(seg_end * SR)
+            tt = np.arange(s1 - s0) / SR
+            p = sum(np.sin(2 * np.pi * f / 2 * tt + rng.uniform(0, 6)) + 0.6 * np.sin(2 * np.pi * f / 2 * 1.003 * tt)
+                    for f in chord)
+            env = np.minimum(1, tt / 0.6) * np.minimum(1, (tt[-1] - tt + 1e-3) / 0.4) if len(tt) else tt
+            pad[s0:s1] += p * env * m["pad"] * 0.12
+            # bass note
+            bn = _piano(chord[0] / 2, min(bar, 3.5), 0.55)
+            e = min(n, s0 + len(bn))
+            out[s0:e] += bn[: e - s0]
+            # arpeggio
+            steps = int(8 * m["density"]) or 2
+            pattern = [0, 1, 2, 1, 2, 0, 1, 2]
+            for k in range(steps):
+                st = t + k * bar / steps
+                if st >= seg_end:
+                    break
+                f = chord[pattern[k % 8]] * (2 if k % 4 == 2 else 1)
+                note = _piano(f, 2.2, rng.uniform(0.18, 0.3))
+                i0 = int(st * SR)
+                e = min(n, i0 + len(note))
+                out[i0:e] += note[: e - i0]
+            # tension pulse (heartbeat)
+            if m["pulse"] > 0:
+                for k in range(4):
+                    i0 = int((t + k * beat) * SR)
+                    hb = _taiko(seed + k)[: int(0.4 * SR)] * m["pulse"] * 0.35
+                    e = min(n, i0 + len(hb))
+                    out[i0:e] += hb[: e - i0]
+            t += bar
+            ci += 1
+    pad = _bandpass(pad, 60, 2500)
+    mix = out + pad
+    # simple room reverb: a few decaying taps
+    rev = np.zeros_like(mix)
+    for d, g in ((0.031, 0.35), (0.053, 0.28), (0.089, 0.22), (0.137, 0.16), (0.211, 0.11)):
+        k = int(d * SR)
+        rev[k:] += mix[:-k] * g
+    mix = mix + rev * 0.8
+    fade = int(1.5 * SR)
+    mix[int(duration * SR) - fade:int(duration * SR)] *= np.linspace(1, 0, fade)
+    return _stereo(_norm(mix[:int(duration * SR)], 0.75), 1)
 
 
 # --------------------------------------------------------------------------- mixing

@@ -23,7 +23,7 @@ FONT_DIRS = ["/usr/share/fonts", str(Path(__file__).resolve().parent.parent / "a
 
 FONT_FILES = {
     "arabic": ["NotoSansArabic-Bold.ttf", "NotoKufiArabic-Bold.ttf", "NotoNaskhArabic-Bold.ttf"],
-    "arabic_display": ["NotoKufiArabic-Bold.ttf", "NotoSansArabic-Bold.ttf"],
+    "arabic_display": ["NotoSansArabic-Bold.ttf", "NotoKufiArabic-Bold.ttf"],  # Kufi lacks . ! glyphs
     "cjk": ["NotoSansCJK-Black.ttc", "NotoSansCJK-Bold.ttc", "NotoSerifCJK-Bold.ttc"],
     "latin": ["NotoSans-Bold.ttf", "DejaVuSans-Bold.ttf"],
     "latin_display": ["NotoSansDisplay-Bold.ttf", "NotoSans-Bold.ttf", "DejaVuSans-Bold.ttf"],
@@ -82,13 +82,17 @@ def word_script(word: str) -> str:
 
 
 def is_rtl_text(text: str) -> bool:
+    """RTL if the first strong character is Arabic, or Arabic letters outnumber the others
+    (so 'Bistro POS... نحو قصة نجاح جديدة' is laid out as an Arabic sentence)."""
+    counts = {"arabic": 0, "other": 0}
+    first = None
     for ch in text:
         s = char_script(ch)
-        if s == "arabic":
-            return True
-        if s in ("latin", "cjk"):
-            return False
-    return False
+        if s is None:
+            continue
+        first = first or s
+        counts["arabic" if s == "arabic" else "other"] += 1
+    return first == "arabic" or counts["arabic"] > counts["other"]
 
 
 _CJK_PUNCT = set("、。！？，．：；」』）】〉》")
@@ -253,6 +257,21 @@ def layout_text(text: str, size: int, max_width: int, color=(255, 255, 255), hig
         hl_all.update(base + i for i in hl)
         forced_breaks.append(len(all_units))
     rtl = is_rtl_text(" ".join(all_units))
+    if rtl:  # trailing punctuation of an LTR run inside RTL text belongs on the run's left side
+        i = 0
+        while i < len(all_units):
+            if word_script(all_units[i]) in ("latin", "cjk"):
+                j = i
+                while j + 1 < len(all_units) and word_script(all_units[j + 1]) in ("latin", "cjk", "neutral") \
+                        and not any(char_script(c) == "arabic" for c in all_units[j + 1]):
+                    j += 1
+                m = re.search(r"[.!?,:;…。、！？]+$", all_units[j])
+                if m and j + 1 < len(all_units):
+                    all_units[j] = all_units[j][:m.start()]
+                    all_units[i] = m.group(0) + all_units[i]
+                i = j + 1
+            else:
+                i += 1
     sprites = []
     for i, u in enumerate(all_units):
         hlw = i in hl_all

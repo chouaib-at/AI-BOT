@@ -1,0 +1,37 @@
+TITLE: BISTRO POS – THE LAST PIECE
+DURATION: 55 SECONDS
+FORMAT: Japanese live-action cinematic short film, photorealistic, premium movie cinematography.
+LANGUAGE: All dialogue and voice-over in Japanese. Arabic subtitles only.
+CONTINUITY: Same young Japanese woman, same male boutique owner, same clothing shop, same clothes and same character appearances throughout all scenes. Set in Annaba, Algeria.
+SCENE 1 – THE HOOK (00:00–00:07)
+VISUAL: Night. Heavy rain falls over a beautiful clothing boutique in Annaba. Through the glass window, a young woman notices an elegant cream-coloured dress. Extreme close-up of her eyes reflecting the dress. She enters, holding a small photograph of herself and her mother. She gently points at the dress.
+CUSTOMER IN JAPANESE: 「このドレスが必要なんです。明日の大切な日に着たいんです。」
+ARABIC SUBTITLE: «أحتاج هذا الفستان... أريد ارتداءه في مناسبة مهمة غداً.»
+SCENE 2 – THE PROBLEM (00:07–00:15)
+VISUAL: The owner smiles and checks his handwritten inventory notebook. It says the dress is available. He searches the shelves. Nothing. He checks the storage room. Empty hanger. The customer watches silently. The music becomes tense. Close-up of the owner's worried expression.
+OWNER IN JAPANESE: 「在庫にはあるはずなのに...どこにもない。」
+ARABIC SUBTITLE: «من المفترض أنه موجود في المخزون... لكنني لا أجده في أي مكان.»
+SCENE 3 – THE TURNING POINT (00:15–00:21)
+VISUAL: The owner sits behind the counter, surrounded by notebooks, receipts and a calculator. He looks at the disappointed customer, then at his messy records. A quiet moment. He opens his laptop and launches Bistro POS. Camera slowly moves towards the screen.
+JAPANESE VOICE-OVER: 「小さな混乱が、大切なチャンスを奪ってしまうことがある。」
+ARABIC SUBTITLE: «أحياناً، فوضى صغيرة قد تضيّع فرصة كبيرة.»
+SCENE 4 – THE SOLUTION (00:21–00:32)
+VISUAL: Cinematic close-up of the real Bistro POS interface. The owner searches for the dress by its product name and checks its size and stock quantity. The system shows that the requested size is still available. He finds it in the back storage room. He gently takes it from its hanger and returns with a smile. The customer turns around, surprised.
+OWNER IN JAPANESE: 「ありました。お探しのサイズです。」
+ARABIC SUBTITLE: «وجدته! هذا هو المقاس الذي تبحثين عنه.»
+SCENE 5 – EVERYTHING CONNECTED (00:32–00:43)
+VISUAL: Beautiful cinematic montage. The owner records the sale through Bistro POS. Stock updates automatically. The product is displayed on the shop's website with its photo and price. An online order appears on the owner's screen. He checks sales statistics from his smartphone. Show only real Bistro POS features and actual software screens.
+JAPANESE VOICE-OVER: 「商品管理、販売、在庫、オンライン注文。すべてを、もっとシンプルに。」
+ARABIC SUBTITLE: «إدارة المنتجات، المبيعات، المخزون والطلبات عبر الإنترنت... كل شيء أصبح أسهل.»
+SCENE 6 – THE EMOTIONAL MOMENT (00:43–00:50)
+VISUAL: The customer looks at herself in the mirror wearing the dress. A gentle smile appears on her face. She sends a photo to her mother. Her phone receives a loving reply. The owner watches from a distance, smiling quietly. Warm golden light fills the boutique.
+CUSTOMER IN JAPANESE: 「本当にありがとうございます。」
+ARABIC SUBTITLE: «شكراً جزيلاً لك.»
+JAPANESE VOICE-OVER: 「お客様の笑顔。それが、お店にとって一番大切なもの。」
+ARABIC SUBTITLE: «ابتسامة زبائنك... هي أجمل ما يمكن أن يحققه محلك.»
+SCENE 7 – FINAL BRAND REVEAL (00:50–00:55)
+VISUAL: Exterior shot of the boutique at night. Rain has stopped. Warm lights glow through the windows. Slow cinematic pullback. Fade into the supplied Bistro POS logo on a clean dark background.
+ON-SCREEN ARABIC TEXT: «كل تفصيلة مهمة. وكل عملية بيع تستحق تنظيماً أفضل.»
+JAPANESE VOICE-OVER: 「Bistro POS。あなたのお店の、次の物語へ。」
+ARABIC SUBTITLE: «Bistro POS... نحو قصة نجاح جديدة لتجارتك.»
+END.
