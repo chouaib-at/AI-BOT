@@ -62,6 +62,65 @@ def tts(text: str, voice_id: str, model: str = "eleven_multilingual_v2", style: 
     return decode_audio_stereo(str(mp3), SR)
 
 
+def _el_headers():
+    h = {"Content-Type": "application/json"}
+    if os.environ.get("ELEVENLABS_API_KEY"):
+        h["xi-api-key"] = os.environ["ELEVENLABS_API_KEY"]
+    return h
+
+
+def words_from_alignment(text: str, al: dict) -> list[dict]:
+    """Character alignment -> per-word (start, end) in seconds, words split on whitespace."""
+    chars = al.get("characters") or []
+    st = al.get("character_start_times_seconds") or []
+    en = al.get("character_end_times_seconds") or []
+    words, cur_s, cur_e, buf = [], None, None, ""
+    for ch, a, b in zip(chars, st, en):
+        if ch.isspace():
+            if buf:
+                words.append({"word": buf, "start": cur_s, "end": cur_e})
+            buf, cur_s = "", None
+            continue
+        if cur_s is None:
+            cur_s = a
+        cur_e = b
+        buf += ch
+    if buf:
+        words.append({"word": buf, "start": cur_s, "end": cur_e})
+    return words
+
+
+def tts_timed(text: str, voice_id: str, model: str = "eleven_multilingual_v2", style: float = 0.45,
+              stability: float = 0.4) -> tuple[np.ndarray | None, list[dict] | None]:
+    """TTS with word timestamps (ElevenLabs /with-timestamps). Falls back to plain TTS."""
+    import base64
+
+    key = hashlib.sha1(json.dumps(["ts", text, voice_id, model, style, stability]).encode()).hexdigest()
+    CACHE.mkdir(parents=True, exist_ok=True)
+    mp3, meta = CACHE / f"tts_{key}.mp3", CACHE / f"tts_{key}.json"
+    if not (mp3.exists() and meta.exists()):
+        body = {"text": text, "model_id": model,
+                "voice_settings": {"stability": stability, "similarity_boost": 0.8, "style": style,
+                                   "use_speaker_boost": True}}
+        try:
+            r = requests.post(f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}/with-timestamps"
+                              "?output_format=mp3_44100_128", headers=_el_headers(), json=body, timeout=90)
+        except requests.RequestException as e:
+            print(f"[tts] network error: {e}")
+            return None, None
+        if r.status_code == 404 and voice_id != DEFAULT_VOICES["narrator"]:
+            print(f"[tts] voice {voice_id} not available, using narrator voice")
+            return tts_timed(text, DEFAULT_VOICES["narrator"], model, style, stability)
+        if r.status_code != 200:
+            print(f"[tts] ElevenLabs {r.status_code}: {r.text[:160]} — retrying without timestamps")
+            return tts(text, voice_id, model, style, stability), None
+        d = r.json()
+        mp3.write_bytes(base64.b64decode(d["audio_base64"]))
+        meta.write_text(json.dumps(d.get("alignment") or {}))
+    al = json.loads(meta.read_text())
+    return decode_audio_stereo(str(mp3), SR), words_from_alignment(text, al)
+
+
 # --------------------------------------------------------------------------- DSP helpers
 
 

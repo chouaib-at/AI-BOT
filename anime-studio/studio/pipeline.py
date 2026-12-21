@@ -63,7 +63,7 @@ def reframe(frame: np.ndarray, W: int, H: int, mode: str = "fit_blur", focus_x: 
 def process_video(src: str, out: str, cues: list[dict], style: str = "pop", style_overrides: dict | None = None,
                   overlays: list[dict] | None = None, fmt: str = "source", reframe_mode: str = "fit_blur",
                   focus_x: float = 0.5, base: Path | None = None, crf: int = 18, caption_y: float | None = None,
-                  progress=lambda p: None) -> str:
+                  audio_path: str | None = None, progress=lambda p: None) -> str:
     meta = ffprobe(src)
     fps = meta["fps"] or 24
     W, H = target_size(fmt, meta["width"], meta["height"])
@@ -78,8 +78,8 @@ def process_video(src: str, out: str, cues: list[dict], style: str = "pop", styl
                            stdout=subprocess.PIPE)
     cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", f"{fps:g}",
            "-i", "-"]
-    if meta["has_audio"]:
-        cmd += ["-i", src, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "192k"]
+    if audio_path or meta["has_audio"]:
+        cmd += ["-i", audio_path or src, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "192k"]
     cmd += ["-c:v", "libx264", "-crf", str(crf), "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
             "-shortest", out]
     enc = subprocess.Popen(cmd, stdin=subprocess.PIPE)

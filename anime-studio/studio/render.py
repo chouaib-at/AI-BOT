@@ -18,6 +18,8 @@ import cv2
 import numpy as np
 
 from . import audio, fx
+from . import text as tx
+from .captions import CaptionTrack, OverlayTrack
 
 DEFAULTS = {"width": 1280, "height": 720, "fps": 24}
 
@@ -64,10 +66,12 @@ class VideoSource:
         return self.last.astype(np.float32) / 255.0
 
 
-def plan(sb: dict, base: Path, with_audio: bool = True, log=print) -> tuple[list[dict], float, audio.Mixer | None]:
-    """Resolve durations (auto-fit to dialogue), timings and build the audio mix."""
+def plan(sb: dict, base: Path, with_audio: bool = True, log=print):
+    """Resolve durations (auto-fit to dialogue), timings, captions and the audio mix."""
     cast = {k: v for k, v in (sb.get("cast") or {}).items()}
+    voice_model = (sb.get("voice") or {}).get("model", "eleven_multilingual_v2")
     voices = {}
+    word_times = {}
     t = 0.0
     shots = []
     for idx, s in enumerate(sb["shots"]):
@@ -79,8 +83,11 @@ def plan(sb: dict, base: Path, with_audio: bool = True, log=print) -> tuple[list
             c = cast.get(who, {})
             vid = c.get("voice_id") or audio.DEFAULT_VOICES.get(who, audio.DEFAULT_VOICES["narrator"])
             log(f"voice: {who}: {line['text']}")
-            clip = audio.tts(line["text"], vid, style=c.get("style", 0.45), stability=c.get("stability", 0.4))
+            spoken = tx.strip_markup(line["text"]).replace("\\N", " ")
+            clip, words = audio.tts_timed(spoken, vid, model=c.get("model", voice_model),
+                                          style=c.get("style", 0.45), stability=c.get("stability", 0.4))
             voices[idx] = clip
+            word_times[idx] = words
             if clip is not None and s.get("duration", "auto") == "auto":
                 s["duration"] = round(len(clip) / audio.SR + line.get("at", 0.2) + 0.5, 2)
         if s.get("duration", "auto") == "auto":
@@ -89,8 +96,41 @@ def plan(sb: dict, base: Path, with_audio: bool = True, log=print) -> tuple[list
         t += float(s["duration"])
         shots.append(s)
     total = t
+    cues, overlays = [], list(sb.get("overlays") or [])
+    from .director import finalize_end_card
+    sb.pop("_runtime_overlays", None)
+    finalize_end_card(sb, shots)
+    overlays += sb.pop("_runtime_overlays", [])
+    roles_hl = {"villain": "#ff4d5e", "hero": "#ffc633"}
+    for s in shots:
+        line = s.get("line") or {}
+        txt = line.get("subtitle") or line.get("text")
+        if txt and txt.strip():
+            at = s["_start"] + float(line.get("at", 0.2))
+            words = word_times.get(s["_idx"])
+            same = not line.get("subtitle") or line.get("subtitle") == line.get("text")
+            cue = {"start": at, "end": s["_start"] + s["duration"] - 0.05, "text": txt,
+                   "highlight": line.get("color") or (sb.get("cast") or {}).get(line.get("who"), {}).get("color")
+                   or roles_hl.get(line.get("who"))}
+            if words and same:
+                cue["words"] = [{"start": at + w["start"], "end": at + w["end"]} for w in words]
+            cues.append(cue)
+        for txt in ([s["text"]] if isinstance(s.get("text"), dict) else s.get("text") or []):
+            kind = txt.get("style", "title")
+            ov = {"type": "title", "text": txt["content"], "start": s["_start"] + txt.get("at", 0.0),
+                  "end": s["_start"] + s["duration"], "color": txt.get("color", "#ffffff"),
+                  "accent": txt.get("color", "#ffc633")}
+            if kind == "logo":
+                ov.update(size=0.15, y=0.42)
+            elif kind == "tagline":
+                ov.update(size=0.055, y=0.6)
+            elif kind == "subtitle":
+                ov.update(size=0.05, y=0.88)
+            else:
+                ov.update(size=0.11, y=0.45)
+            overlays.append(ov)
     if not with_audio:
-        return shots, total, None
+        return shots, total, None, cues, overlays
 
     mix = audio.Mixer(total)
     for s in shots:
@@ -112,7 +152,7 @@ def plan(sb: dict, base: Path, with_audio: bool = True, log=print) -> tuple[list
         log("composing procedural score")
         inten = [(s["_start"], s["_start"] + s["duration"], float(s.get("intensity", 0.5))) for s in shots]
         mix.add("music", audio.score(total, inten, bpm=music.get("bpm", 96)), 0, music.get("gain", 1.0))
-    return shots, total, mix
+    return shots, total, mix, cues, overlays
 
 
 def render(sb: dict, out_path: str, base: Path | None = None, preview: bool = False,
@@ -124,7 +164,10 @@ def render(sb: dict, out_path: str, base: Path | None = None, preview: bool = Fa
     if preview:
         W, H = W // 2 // 2 * 2, H // 2 // 2 * 2
     style = sb.get("style") or {}
-    shots, total, mix = plan(sb, base, with_audio, log)
+    shots, total, mix, cues, overlays = plan(sb, base, with_audio, log)
+    cap_style = style.get("captions", "pop")
+    caps = CaptionTrack(cues if style.get("subtitles", True) else [], W, H, cap_style, style.get("caption_overrides"))
+    ovl = OverlayTrack(overlays, W, H, base, total)
     log(f"{len(shots)} shots, {total:.1f}s @ {W}x{H} {fps:g}fps")
 
     tmp = Path(tempfile.mkdtemp(prefix="anime_"))
@@ -143,8 +186,18 @@ def render(sb: dict, out_path: str, base: Path | None = None, preview: bool = Fa
     total_frames = int(round(total * fps))
     done = 0
     prev_last = None
+    counter = [0]
+
+    def emit(frame):
+        t_glob = counter[0] / fps
+        frame = np.clip(frame, 0, 1).astype(np.float32)
+        ovl.draw(frame, t_glob)
+        caps.draw(frame, t_glob)
+        proc.stdin.write((np.clip(frame, 0, 1) * 255).astype(np.uint8).tobytes())
+        counter[0] += 1
+
     for s in shots:
-        prev_last = _render_shot(s, proc, W, H, fps, base, style, prev_last, preview)
+        prev_last = _render_shot(s, emit, W, H, fps, base, style, prev_last, preview)
         done += int(round(s["duration"] * fps))
         progress(min(0.99, done / max(1, total_frames)))
         log(f"shot {s['_idx'] + 1}/{len(shots)} rendered")
@@ -155,7 +208,7 @@ def render(sb: dict, out_path: str, base: Path | None = None, preview: bool = Fa
     return out_path
 
 
-def _render_shot(s: dict, proc, W, H, fps, base: Path, style: dict, prev_last, preview: bool):
+def _render_shot(s: dict, emit, W, H, fps, base: Path, style: dict, prev_last, preview: bool):
     n = max(1, int(round(s["duration"] * fps)))
     seed = int(s.get("seed", s["_idx"] * 101 + 7))
     grade_name = s.get("grade", style.get("grade", "none"))
@@ -183,15 +236,6 @@ def _render_shot(s: dict, proc, W, H, fps, base: Path, style: dict, prev_last, p
         if sc < 1:
             canvas = cv2.resize(canvas, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA)
 
-    # text layers
-    layers = []
-    line = s.get("line") or {}
-    if style.get("subtitles", True) and (line.get("subtitle") or line.get("text")):
-        layers.append(("sub", fx.render_text_rgba(line.get("subtitle") or line["text"], W, H, "subtitle",
-                                                  line.get("color", "#ffffff"), style.get("font"))))
-    for txt in ([s["text"]] if isinstance(s.get("text"), dict) else s.get("text") or []):
-        layers.append((txt.get("style", "title"), fx.render_text_rgba(txt["content"], W, H, txt.get("style", "title"),
-                                                                    txt.get("color", "#ffffff"), style.get("font")), txt))
     logo = _load_bgra(base / s["logo"]["image"]) if isinstance(s.get("logo"), dict) else None
 
     rng = np.random.default_rng(seed)
@@ -245,18 +289,6 @@ def _render_shot(s: dict, proc, W, H, fps, base: Path, style: dict, prev_last, p
             frame = fx.grain(frame, rng, style.get("grain", 0.0))
 
         t_sec = i / fps
-        for layer in layers:
-            kind, arr = layer[0], layer[1]
-            if kind == "sub":
-                a0 = line.get("at", 0.2)
-                alpha = np.clip((t_sec - a0) / 0.15, 0, 1) * np.clip((s["duration"] - t_sec) / 0.15, 0, 1)
-                frame = fx.overlay_rgba(frame, arr, float(alpha))
-            else:
-                spec = layer[2]
-                a0 = spec.get("at", 0.0)
-                k = np.clip((t_sec - a0) / 0.35, 0, 1)
-                scale = 1.0 + (1 - fx.EASE["out"](float(k))) * 0.6 if spec.get("anim", "pop") == "pop" else 1.0
-                frame = fx.overlay_rgba(frame, arr, float(k), scale)
         if logo is not None:
             a0 = s["logo"].get("at", 0.0)
             k = float(np.clip((t_sec - a0) / 0.4, 0, 1))
@@ -273,8 +305,7 @@ def _render_shot(s: dict, proc, W, H, fps, base: Path, style: dict, prev_last, p
         if s.get("fade_out") and i > n - 12:
             frame = frame * ((n - 1 - i) / 12)
 
-        out = (np.clip(frame, 0, 1) * 255).astype(np.uint8)
-        proc.stdin.write(out.tobytes())
+        emit(frame)
         last = frame
     return last
 

@@ -36,6 +36,22 @@ def transcribe_video(video: str, model: str = "small", language: str | None = No
     return {"language": info.language, "cues": cues}
 
 
+def assign_roles(lines: list[dict]) -> list[dict]:
+    """Give unattributed script lines a speaker from their scene's story beat."""
+    from .director import BEAT_SPEAKER, classify
+
+    titles = sorted({(l.get("scene", 0), l.get("scene_title", "")) for l in lines})
+    n = len(titles)
+    out = []
+    for l in lines:
+        l = dict(l)
+        if not l.get("speaker"):
+            idx = titles.index((l.get("scene", 0), l.get("scene_title", "")))
+            l["role"] = BEAT_SPEAKER.get(classify(l.get("scene_title", ""), idx, n, [l["text"]]), "narrator")
+        out.append(l)
+    return out
+
+
 def auto_highlight(cues: list[dict]) -> list[dict]:
     """Colour by speaker role and, when nothing is marked, highlight the last 1–2 words."""
     out = []
@@ -89,6 +105,8 @@ def main():
     ap.add_argument("--accent", default="#ffc633")
     ap.add_argument("--whisper-model", default="small")
     ap.add_argument("--no-auto-highlight", action="store_true")
+    ap.add_argument("--dub", action="store_true", help="replace the spoken lines with AI voices of your script")
+    ap.add_argument("--voice-model", default="eleven_multilingual_v2")
     a = ap.parse_args()
 
     from .pipeline import process_video
@@ -105,14 +123,20 @@ def main():
             lines = sc.script_lines(Path(a.script).read_text(encoding="utf-8"))
             if not lines:  # plain text: one caption per non-empty line
                 lines = [{"text": ln.strip(), "role": None} for ln in Path(a.script).read_text(encoding="utf-8").splitlines() if ln.strip()]
-            cues = sc.map_lines_to_cues(lines, cues)
+            cues = sc.map_lines_to_cues(assign_roles(lines), cues)
             print(f"  mapped {len(lines)} script lines")
     if not a.no_auto_highlight:
         cues = auto_highlight(cues)
     overlays = default_overlays(meta["duration"], a.location, a.cta, a.logo, a.accent)
+    audio_path = None
+    if a.dub:
+        from .dub import dub
+        print("· dubbing")
+        audio_path = str(Path(a.out).with_suffix(".dub.wav"))
+        cues = dub(a.video, cues, audio_path, model=a.voice_model)
     print("· rendering")
     process_video(a.video, a.out, cues, a.style, {"highlight": a.accent}, overlays, a.format, a.reframe,
-                  base=Path("."))
+                  base=Path("."), audio_path=audio_path)
     stem = Path(a.out).with_suffix("")
     Path(f"{stem}.srt").write_text(cp.to_srt(cues), encoding="utf-8")
     Path(f"{stem}.vtt").write_text(cp.to_vtt(cues), encoding="utf-8")
