@@ -301,7 +301,7 @@ def esc(s):
 def hl_html(text, words, color):
     out = esc(text)
     for w in sorted(words, key=len, reverse=True):
-        out = out.replace(esc(w), '<span style="color:%s">%s</span>' % (color, esc(w)))
+        out = out.replace(esc(w), '<span style="color:%s;white-space:nowrap">%s</span>' % (color, esc(w)))
     return out.replace('\n', '<br>')
 
 

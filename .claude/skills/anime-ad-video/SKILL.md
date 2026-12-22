@@ -108,6 +108,18 @@ python3 $SK/scripts/assemble.py PROJECT --only S03,S07                # rebuild 
 Always open `out/sheet.jpg` and a few full-res frames (captions, UI, end card) before sending.
 The mix is loudness-normalised to -14 LUFS, and the music is ducked under the voices.
 
+## Local anime keyframes (no credits, CPU)
+`scripts/gen_anime.py JOBS.json OUTDIR` runs Lykon/AnyLoRA (SD 1.5 anime, CreativeML OpenRAIL-M) with
+LCM-LoRA, 6 steps, about 65 s per 512×912 image on 4 CPUs, then upscales it 2.1×.
+- Setup: `pip install --break-system-packages torch diffusers transformers accelerate peft safetensors`
+  (about 6 GB). The models download from huggingface.co on first run.
+- Characters as booru-style tags, fixed per character (e.g. "1boy, messy black hair, orange bomber
+  jacket, white t-shirt"). Keep each prompt under about 60 words (CLIP's limit is 77 tokens).
+- Make 2 seeds per shot, pick the takes where outfits match across shots, then animate with
+  `3d:` moves. Example project: `templates/anime_example.jobs.json` (the BISTRO clothing example).
+- Limits: identity drifts a little between shots (no IP-Adapter on CPU), hands can be off, and props like
+  "pile of clothes" are often ignored. Frame shots so faces and outfits carry the gag.
+
 ## 3D camera engine (Higgsfield-style moves from ONE still, CPU only)
 `scripts/cam3d.py` estimates depth with Depth Anything V2 small (ONNX, auto-downloaded to
 `~/.cache/bistro-models`, 99 MB) and re-projects the still for a moving virtual camera. Near things

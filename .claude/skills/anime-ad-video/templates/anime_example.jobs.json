@@ -1,0 +1,19 @@
+{
+  "style": "masterpiece, best quality, anime screencap, anime coloring, modern clothing boutique, wooden shelves, clothes racks, warm lighting",
+  "characters": {
+    "riyad": "1boy, young man, messy black hair, orange bomber jacket, white t-shirt, black pants",
+    "sara": "1girl, young woman, dark brown hair, high ponytail, yellow scrunchie, light blue denim jacket, white top, hoop earrings",
+    "yacine": "1man, adult man, short beard, curly black hair, white shirt, brown apron"
+  },
+  "shots": [
+    {"id": "S00", "prompt": "no humans, wide shot, shop interior, entrance, glass door, sunlight, plants", "seeds": [5, 6]},
+    {"id": "S01", "cast": ["riyad"], "prompt": "solo, running, arms up, shouting, open mouth, excited, dynamic pose, from below, upper body", "seeds": [11, 12]},
+    {"id": "S02", "cast": ["yacine"], "prompt": "solo, behind counter, computer monitor, shocked, wide eyes, sweatdrop, open mouth, upper body", "seeds": [21, 22]},
+    {"id": "S03", "cast": ["sara"], "prompt": "solo, facepalm, hand on own forehead, embarrassed, closed eyes, sigh, upper body", "seeds": [31, 32]},
+    {"id": "S04", "cast": ["riyad"], "prompt": "solo, carrying huge pile of clothes, grin, between clothes racks, cowboy shot", "seeds": [41, 42]},
+    {"id": "S05", "cast": ["yacine"], "prompt": "solo, confident smile, behind counter, computer monitor, thumbs up, upper body", "seeds": [51, 52]},
+    {"id": "S07", "cast": ["riyad"], "prompt": "solo, close-up, sparkling eyes, amazed, open mouth, happy, face focus", "seeds": [71, 72]},
+    {"id": "S10", "cast": ["riyad"], "prompt": "solo, leaning forward, hands on counter, excited grin, close-up, from below", "seeds": [101, 102]},
+    {"id": "S11", "cast": ["sara"], "prompt": "solo, angry, shouting, anger vein, clenched teeth, close-up, face focus, fire background", "seeds": [111, 112]}
+  ]
+}
